@@ -3020,3 +3020,7 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
 .ccc-find-comment-male { border-left: 2px solid rgba(127,183,217,.45); background: rgba(127,183,217,.04); padding-left: 8px; margin-left: -10px; }
 .ccc-find-gender { font-size: 10px; margin-right: 4px; }
 .ccc-find-gender.m { color: #9fd0ef; }
+
+/* 0.76.0：原版手机里的 3C 图标（img 版本，避免 div 背景没有高度） */
+#ccc-phone-entry .phone-icon-img { width: 64px; height: 64px; border-radius: 14px; display: block; margin: 0 auto; }
+#ccc-phone-entry .phone-icon { cursor: pointer; }

@@ -12553,20 +12553,26 @@
       var box = document.createElement('div');
       box.id = 'ccc-phone-entry';
       box.className = 'phone-icon-container';
-      box.setAttribute('role', 'button');
-      box.tabIndex = 0;
-      var icon = document.createElement('div');
-      icon.className = 'phone-icon';
-      var img = document.createElement('div');
+      var link = document.createElement('a');
+      link.className = 'phone-icon';
+      link.href = '#';
+      link.title = '3C';
+      var inner = document.createElement('div');
+      var img = document.createElement('img');
       img.className = 'phone-icon-img';
-      img.style.backgroundImage = 'url("' + appIconDataUri() + '")';
-      icon.appendChild(img);
+      img.src = appIconDataUri();
+      img.alt = '3C';
+      inner.appendChild(img);
       var name = document.createElement('div');
       name.className = 'phone-icon-name';
       name.textContent = '3C';
-      box.appendChild(icon);
-      box.appendChild(name);
-      box.addEventListener('click', function () { openLedger('home'); });
+      inner.appendChild(name);
+      link.appendChild(inner);
+      box.appendChild(link);
+      link.addEventListener('click', function (ev) {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        openLedger('home');
+      });
       host.appendChild(box);
       return true;
     } catch (e) {

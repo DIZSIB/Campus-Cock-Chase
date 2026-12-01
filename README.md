@@ -1,6 +1,6 @@
 # Campus Cock Chase（3C）
 
-> **18+ 成人向内容**。非官方同人 MOD，与《Course of Temptation》原作者、发行方、ModLoader 作者无关。
+> 非官方同人 MOD，与《Course of Temptation》原作者、发行方、ModLoader 作者无关。
 > 本 MOD **不包含**游戏本体，也不包含游戏原始素材。
 
 《Course of Temptation》的第三方 MOD，基于 SC2 ModLoader 加载。

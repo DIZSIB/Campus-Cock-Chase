@@ -24,7 +24,7 @@
 ## 目录
 
 - `boot.json`、`js/`、`css/`：MOD 本体
-- `README.md`、`ASSETS-NOTICE.md`、`VERSIONING.md`：说明、素材声明、版本规则
+- `README.md`、`ASSETS-NOTICE.md`、`VERSIONING.md``MOD玩法简要说明MOD-GUIDE-v1.md`：说明、素材声明、版本规则、简要玩法说明
 
 ## 授权
 

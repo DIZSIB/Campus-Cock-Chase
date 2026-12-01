@@ -1,0 +1,21 @@
+{
+  "name": "CampusCockChase",
+  "version": "0.76.0",
+  "styleFileList": [
+    "css/ccc.css"
+  ],
+  "scriptFileList": [
+    "js/ccc.js"
+  ],
+  "scriptFileList_inject_early": [
+    "js/ccc.js"
+  ],
+  "tweeFileList": [],
+  "imgFileList": [],
+  "dependenceInfo": [
+    {
+      "modName": "ModLoader",
+      "version": "^2.0.0"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 ## 这是什么
 
-CCC 是一套给《Course of Temptation》用的成人向扩展。
+CCC 是一套给《Course of Temptation》用的扩展。
 
 从 0.84 起，它被拆成**三个包**，可以按需要组合：
 

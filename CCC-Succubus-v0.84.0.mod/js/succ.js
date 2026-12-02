@@ -3478,6 +3478,8 @@
       if (!t || !t.is_pc) return;
       if (landed !== 'vagina') return;
       if (!t.cum_covering || !t.cum_covering.vagina) return;
+      /* 0.84.x：记录「已经历过第一次阴道内射」；春梦只看这个，不再用精华数猜。 */
+      s.firstVaginalCum = true;
 
       var enc = V().encounter;
       if (enc && enc._cccMealGain) return;
@@ -3526,19 +3528,22 @@
        * 已经有梦占了这一觉就顺延，不再互相覆盖。 */
       if (s.dreamPending) return;
 
-      /* 0.83.3：未觉醒时由精华决定梦；都需要长睡（> 2 小时）。
-       *   满 cap → 第一餐
-       *   0 < 精华 < cap → 春梦
-       *   0 → 不触发（继续走滋补袋逻辑） */
+      /* 0.84.x：未觉醒时的梦只看精华 + 是否已经历第一次阴道内射。
+       *   - 精华满 cap → 第一餐（不再要求长睡时体内有残留）
+       *   - 已内射过、精华未满 → 春梦
+       *   - 还没内射过 → 不触发（继续走滋补袋逻辑）
+       * 两种都需要长睡（> 2 小时）。 */
       if (!s.awakened) {
         var capE = Math.max(1, Number(s.essenceCap) || 10);
         var ess = Number(s.essence) || 0;
-        if (ess > 0) {
+        var canMeal = ess >= capE;
+        var canWet = !!s.firstVaginalCum;
+        if (canMeal || canWet) {
           if (!minutes || minutes < pm) {
             log('睡眠 ' + minutes + ' 分钟，不足 2 小时；第一餐 / 春梦未触发。');
             return;
           }
-          if (ess >= capE) {
+          if (canMeal) {
             s.dreamPending = 'meal';
             s.dreamHadCum = !!(V().pc && V().pc.cum_covering && V().pc.cum_covering.vagina);
             log('长睡 ' + minutes + ' 分钟：精华已满，第一餐开始。');
@@ -3565,13 +3570,18 @@
   }
 
 //__U266 dreamBodyMeal__
-  function dreamBodyMeal() {
-    return '' +
-      '<p>梦里是一片水，温的，刚好漫过肩。</p>' +
-      '<p>身体比意识先醒。子宫旁，两侧袋腔慢慢张开，是折了太久的东西终于能呼吸。' +
-      '十点精华在体内烧起来，热得发白；精液还留在里面，沉甸甸的，成了醒来的燃料。</p>' +
-      '<p>下腹接着起了一道热。精液被烧成一线暖流，沿脊背散开。' +
-      '醒来时，小腹是空的，像刚被腾空过。</p>' +
+  function dreamBodyMeal(info) {
+    var n = (info && Number(info.n)) || 0;
+    var residue = n > 0
+      ? '<p>身体比意识先醒。子宫旁，两侧袋腔慢慢张开，是折了太久的东西终于能呼吸。' +
+        '十点精华在体内烧起来，热得发白；精液还留在里面，沉甸甸的，成了醒来的燃料。</p>' +
+        '<p>下腹接着起了一道热。精液被烧成一线暖流，沿脊背散开。' +
+        '醒来时，小腹是空的，像刚被腾空过。</p>'
+      : '<p>身体比意识先醒。子宫旁，两侧袋腔慢慢张开，是折了太久的东西终于能呼吸。' +
+        '十点精华在体内烧起来，热得发白；体内没有留下什么，那点热自己烧到了尽头。</p>' +
+        '<p>下腹接着起了一道热，沿脊背散开。' +
+        '醒来时，小腹是空的，像刚被腾空过。</p>';
+    return '<p>梦里是一片水，温的，刚好漫过肩。</p>' + residue +
       '<p class="ccc-ok">觉醒完成：等级 1。双袋与赏味袋开放，「初袋·赏味」已点亮。</p>';
   }
 
@@ -3608,7 +3618,8 @@
     s.firstMeal = true;
     s.skills.firstBagTaste = 1;
 
-    log('第一餐：' + burned + ' 点精华烧作觉醒；' + n + ' 次 / ' + ml + ' ml 精液留在体内。');
+    log('第一餐：' + burned + ' 点精华烧作觉醒；' +
+      (n > 0 ? (n + ' 次 / ' + ml + ' ml 精液留在体内。') : '体内没有残留，不影响觉醒。'));
     return { n: n, ml: ml, burned: burned, stored: 0, converted: 0, gain: 0, overflow: 0 };
   }
 
@@ -3745,8 +3756,7 @@
 
       if (type === 'meal') {
         var meal = applyFirstMeal();
-        if (!meal) log('第一餐：阴道里已经没有残留，觉醒保留，下次再试。');
-        body.innerHTML = meal ? dreamBodyMeal() : dreamBodyWet();
+        body.innerHTML = dreamBodyMeal(meal);
       } else if (type === 'upgrade') {
         body.innerHTML = dreamBodyUpgrade();
       } else if (type === 'perception') {
@@ -7462,12 +7472,13 @@
           '其他落点（肛门 / 口腔 / 体表）不涨精华。'
         ] },
         { h: '春梦', p: [
-          '0 < 精华 < 10 时，长睡（≥ 120 分钟；学识滋养 III 后 100 分钟）触发春梦。',
-          '春梦只加欲望，不推进觉醒；每次长睡都会触发。'
+          '从第一次阴道内射之后、觉醒之前，只要长睡（≥ 120 分钟；学识滋养 III 后 100 分钟）就会触发春梦。',
+          '春梦只加欲望，不推进觉醒；两次长睡之间没觉醒，下次长睡还会做。'
         ] },
         { h: '第一餐', p: [
-          '精华满 10 点后再长睡一次，触发第一餐梦。',
-          '觉醒时 10 点精华全部烧尽（归 0），精液留在体内；等级 1、双储精袋与赏味袋开放，「初袋·赏味」点亮。'
+          '精华满 10 点后再长睡一次，触发第一餐梦（不需要体内还留着精液）。',
+          '觉醒时 10 点精华全部烧尽（归 0）；体内有残留就留下，没有也不影响觉醒。',
+          '等级 1、双储精袋与赏味袋开放，「初袋·赏味」点亮。'
         ] }
       ]
     },
@@ -7668,8 +7679,8 @@
           '不足阈值只记日志，预约保留。'
         ] },
         { h: '类型', p: [
-          '第一餐：精华满 10 后触发，觉醒并烧尽精华。',
-          '春梦：0 < 精华 < 10 时触发，只加欲望。',
+          '第一餐：精华满 10 后触发，觉醒并烧尽精华（不需要体内有残留）。',
+          '春梦：第一次阴道内射之后、觉醒之前的长睡触发，只加欲望。',
           '升级梦：袋升级 / 精华上限 / 肉鼎解锁。',
           '感知梦：风味 / 体质 / 精液 / 认证官。',
           '滋补袋梦：脸上有痕迹后长出滋补袋。'
@@ -10419,12 +10430,18 @@
 
       if (!s.awakened) {
         var pendingLine = s.awakeningPending ? '觉醒梦待触发：睡一觉' : '觉醒未完成';
+        var essCap0 = Math.max(1, Number(s.essenceCap) || 10);
+        /* 2026-12-03：未觉醒也开面板——开局就能看器官图、第一餐进度和「说明」教程。 */
         el.innerHTML =
           '<div class="ccc-side-line ccc-side-muted">' + pendingLine + '</div>' +
+          '<div class="ccc-side-line ccc-side-muted">第一餐：精华 ' + round1(Number(s.essence) || 0) + ' / ' + essCap0 + '</div>' +
           '<div class="ccc-live-sep"><i>◆</i></div>' +
           '<div class="ccc-side-actions">' +
+          '<button type="button" class="ccc-side-btn ccc-main-btn">魅魔面板</button>' +
           '<button type="button" class="ccc-side-btn ccc-debug-btn">调试</button>' +
           '</div>';
+        var mainBtn0 = el.querySelector('.ccc-main-btn');
+        if (mainBtn0) mainBtn0.addEventListener('click', function () { openPanel('storage'); });
         var dbg = el.querySelector('.ccc-debug-btn');
         if (dbg) dbg.addEventListener('click', openDebugPanel);
         return;

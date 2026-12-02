@@ -102,7 +102,7 @@
       npcSemen: {}, npcNectar: {}, deposits: {}, tastedFlavors: {}, npcStats: {},
       specialSeen: {},
       codex: {}, nourish: {}, totalMl: 0, conversionRate: 1,
-      log: [], armed: false, wetDreams: 0, firstMeal: false,
+      log: [], armed: false, wetDreams: 0, firstMeal: false, firstVaginalCum: false,
       pendingUpgrade: null, pendingPerception: null, perceptionDreamSkill: null,
       upgradeStory: null, upgradeDream: null, upgradeKind: null
     };

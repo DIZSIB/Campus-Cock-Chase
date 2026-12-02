@@ -2,13 +2,13 @@
 
 每次更新并重新打包 `.mod`，**必须**提升版本号，不能复用旧版本号。
 
-当前版本：`0.75.38`
+当前版本：`0.80.0`
 
 ## 发包检查清单
 
 1. `js/ccc.js` 的 `S.version`
 2. `boot.json` 的 `version`
-3. `README.txt` 标题 / 本版本说明 / 测试命令
+3. `README.md` 标题 / 本版本说明 / 测试命令
 4. `.mod` 文件夹名
 5. `.mod.zip` 文件名
 6. `tools/verify-0.9.js` 不带参数时测最新版；也可显式传版本
@@ -19,7 +19,7 @@
 
 ```bash
 cd D:\zaxiang\sese\CoT-ModLoader-v0.8.5e-v2.101.1\0.85e\CampusCockChase
-python tools/pack.py 0.75.38
+python tools/pack.py 0.80.0
 ```
 
 `pack.py` 不带参数会自动取最新的 `CampusCockChase-v*.mod`。

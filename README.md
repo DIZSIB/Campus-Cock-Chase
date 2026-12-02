@@ -16,7 +16,7 @@
 ## 安装
 
 1. 准备《Course of Temptation》**0.8.5e 以上的 ModLoader 版**
-2. 用 ModLoader 安装 `CampusCockChase-v0.76.0.mod.zip`
+2. 用 ModLoader 安装 `CampusCockChase-v0.80.0.mod.zip`
 3. 启用 MOD，刷新页面（或重启游戏）
 
 依赖 `ModLoader ^2.0.0`；装前请备份存档。

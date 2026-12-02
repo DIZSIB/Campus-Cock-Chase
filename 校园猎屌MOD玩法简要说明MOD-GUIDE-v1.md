@@ -1,7 +1,7 @@
 # Campus Cock Chase · 玩法与机制总览（推荐阅读 v1）
 
 > 给新玩家 / 新协作者的入门文档：每个系统在玩什么、关键数值是多少、先玩什么。
-> 对应版本：0.76.0。详细实现见 `docs/HANDOFF-*.md`、`docs/AUDIT-*.md`。
+> 对应版本：0.80.0。详细实现见 `docs/HANDOFF-*.md`、`docs/AUDIT-*.md`。
 
 ---
 
@@ -205,6 +205,6 @@
 ## 12. 开发者备注
 
 - 调试面板：`Ctrl+Shift+D`，已按 7 个分区重构（常用资源 / 成长与梦 / 肉鼎与丹药 / 帖子与榜单 / NPC 与标签 / 测试与维护 / 视觉预览）。
-- 自动化测试：`node tools/verify-0.9.js 0.76.0`（当前 667 条）。
-- 打包：`python tools/pack.py 0.76.0` + `python tools/_verify_zip.py 0.76.0`。
+- 自动化测试：`node tools/verify-0.9.js 0.80.0`（当前 667 条）。
+- 打包：`python tools/pack.py 0.80.0` + `python tools/_verify_zip.py 0.80.0`。
 - 3F app 尚未实现；当前只做 3C。

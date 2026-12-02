@@ -1,0 +1,1491 @@
+/* CCC-Succubus v0.84.0 — 魅魔面板 / 器官 / 技能 / 肉鼎（由 0.83.7 单体 ccc.css 拆出，不要手改） */
+/* ================= 图鉴 ================= */
+
+.ccc-codex-bar {
+  margin-top: 0.45em;
+  height: 0.5em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ccc-codex-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7fbf, #c77dff);
+  transition: width 0.25s ease;
+}
+
+.ccc-codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+  gap: 0.45em;
+  margin-top: 0.55em;
+}
+
+.ccc-codex-card {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.45em 0.5em;
+  border: 1px solid rgba(255, 127, 191, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  min-width: 0;
+}
+
+.ccc-codex-card:hover {
+  border-color: rgba(255, 127, 191, 0.5);
+}
+
+.ccc-codex-card.selected {
+  border-color: rgba(255, 127, 191, 0.8);
+  background: rgba(160, 50, 105, 0.18);
+}
+
+.ccc-codex-card.unknown {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.015);
+  cursor: help;
+}
+
+.ccc-codex-card .codex-swatch {
+  width: 1.9em;
+  height: 1.9em;
+  flex-shrink: 0;
+}
+
+/* 未收录：斜纹灰块，不能透露颜色 */
+/* 体质在图鉴里只有外框；给一点内底，免得看起来像个空框 */
+.ccc-codex-card .codex-swatch.body {
+  background-color: rgba(245, 215, 110, 0.12);
+}
+
+.ccc-codex-card .codex-swatch.codex-unknown {
+  background:
+    repeating-linear-gradient(45deg,
+      rgba(255, 255, 255, 0.10) 0 3px,
+      rgba(255, 255, 255, 0.02) 3px 6px);
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  border-style: solid !important;
+  filter: none;
+}
+
+.ccc-codex-card .codex-swatch.codex-unknown::before {
+  display: none;
+}
+
+/* 0.26.0 图鉴卡：器官同款效果的正方形 */
+.ccc-codex-fx {
+  width: 1.9em;
+  height: 1.9em;
+  flex-shrink: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+  display: inline-block;
+  background: #0b0810;
+}
+.ccc-codex-fx svg { width: 100%; height: 100%; display: block; }
+.ccc-codex-fx.codex-unknown {
+  background: repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 3px, rgba(255,255,255,.02) 3px 6px);
+  border: 1px dashed rgba(255,255,255,.18);
+  box-sizing: border-box;
+}
+.ccc-codex-fx-big {
+  width: 4.8em;
+  height: 4.8em;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0.3em 0 0.6em;
+  background: #0b0810;
+}
+.ccc-codex-fx-big svg { width: 100%; height: 100%; display: block; }
+@keyframes ccc-codex-heat { 0%,100%{opacity:.12} 50%{opacity:.42} }
+.ccc-codex-heat { animation: ccc-codex-heat 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ccc-codex-tight { 0%,100%{opacity:.2;transform:scaleY(.9)} 50%{opacity:.6;transform:scaleY(1.04)} }
+.ccc-codex-tight { animation: ccc-codex-tight 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ccc-codex-dot { 0%,100%{opacity:.35;transform:scale(.8)} 50%{opacity:1;transform:scale(1.25)} }
+.ccc-codex-dot { animation: ccc-codex-dot 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ccc-codex-pulse { 0%,100%{opacity:.25} 50%{opacity:.8} }
+.ccc-codex-pulse { animation: ccc-codex-pulse 2.8s ease-in-out infinite; }
+
+.ccc-codex-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  min-width: 0;
+}
+
+.ccc-codex-name {
+  font-weight: 700;
+  color: #ffd6ea;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ccc-codex-card.unknown .ccc-codex-name {
+  color: rgba(255, 214, 234, 0.45);
+  letter-spacing: 0.08em;
+}
+
+.ccc-codex-sub {
+  font-size: 0.8em;
+  color: #d8b9ca;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ccc-npc-card-3c .ccc-npc-card-label {
+  color: #f5d76e;
+}
+
+/* ================= 遭遇体力对抗条（0.6.0） ================= */
+
+.ccc-arena-wrap {
+  margin: 0.2em 0 0.75em;
+  padding: 0.35em 0.55em 0.45em;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 127, 191, 0.18);
+}
+
+.ccc-arena-nums {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76em;
+  margin-bottom: 0.28em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.ccc-arena-you { color: #ff9ecb; }
+.ccc-arena-him { color: #7cc0ff; }
+.ccc-arena-you.warn { color: #ff6b81; font-weight: 700; }
+.ccc-arena-him.warn { color: #ff6b81; font-weight: 700; }
+
+.ccc-arena {
+  position: relative;
+  display: flex;
+  height: 0.72em;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.ccc-arena-pc {
+  height: 100%;
+  background: linear-gradient(90deg, #ff8fc4, #ff4d94);
+  transition: width 0.35s ease;
+}
+
+.ccc-arena-npc {
+  height: 100%;
+  background: linear-gradient(270deg, #6ab8ff, #2f6fd0);
+  transition: width 0.35s ease;
+}
+
+.ccc-arena-pc.winning { box-shadow: inset 0 0 12px rgba(255, 180, 220, 0.55); }
+.ccc-arena-npc.winning { box-shadow: inset 0 0 12px rgba(150, 210, 255, 0.55); }
+
+/* 交锋线 */
+.ccc-arena-seam {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  transform: translateX(-1px);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.55), 0 0 16px rgba(255, 120, 180, 0.5);
+  transition: left 0.35s ease;
+}
+
+/* 己方被压到 20% 以下：粉色脉动 + 交锋线转红 */
+.ccc-arena.danger .ccc-arena-pc {
+  animation: ccc-arena-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes ccc-arena-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.55) saturate(1.3); }
+}
+
+.ccc-arena.danger .ccc-arena-seam {
+  box-shadow: 0 0 10px rgba(255, 70, 90, 0.9), 0 0 22px rgba(255, 70, 90, 0.55);
+}
+
+.ccc-arena-flash {
+  margin-top: 0.25em;
+  font-size: 0.72em;
+  color: rgba(255, 214, 234, 0.85);
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+/* ================= 面板外框（0.6.3 · 简约版） =================
+ * 配色不变，只去掉装饰：无折角、无标题栏高光线、无菱形、单层阴影。
+ * class 在 #ui-dialog-body 上（SugarCube 的行为），所以用 :has() 往上选。
+ */
+
+#ui-dialog:has(#ui-dialog-body.ccc-panel) {
+  background: linear-gradient(180deg, #241521, #1b1019 55%, #150b12);
+  border: 1px solid rgba(255, 127, 191, 0.26);
+  border-radius: 10px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.66);
+  overflow: hidden;
+}
+
+#ui-dialog:has(#ui-dialog-body.ccc-panel) #ui-dialog-titlebar {
+  background: linear-gradient(90deg, #33101f, #24101c 60%, #24101c);
+  border-bottom: 1px solid rgba(255, 127, 191, 0.30);
+}
+
+#ui-dialog:has(#ui-dialog-body.ccc-panel) #ui-dialog-title {
+  font-size: 1.1em;
+  letter-spacing: 0.14em;
+  text-transform: none;
+  color: #ffd9ec;
+  padding: 0.45em 3em 0.45em 1em;
+}
+
+#ui-dialog:has(#ui-dialog-body.ccc-panel) #ui-dialog-close {
+  color: rgba(255, 200, 225, 0.72);
+  border-radius: 4px;
+}
+
+#ui-dialog:has(#ui-dialog-body.ccc-panel) #ui-dialog-close:hover {
+  background-color: rgba(200, 40, 90, 0.5);
+  border-color: rgba(255, 140, 185, 0.55);
+  color: #fff;
+}
+
+#ui-dialog-body.ccc-panel {
+  background: transparent;
+  border: none;
+  scrollbar-color: rgba(255, 127, 191, 0.5) rgba(255, 255, 255, 0.05);
+}
+
+/* ================= 原版技能页：只给技能名加一圈光（0.6.2） ================= */
+
+#skills-dialog td.stats-table:first-child b {
+  text-shadow:
+    0 0 6px rgba(255, 120, 180, 0.65),
+    0 0 14px rgba(255, 70, 140, 0.35);
+}
+
+/* ================= 滋养页 ================= */
+
+/* 顶部总进度 */
+.ccc-total-bar {
+  margin-top: 0.55em;
+  height: 0.42em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ccc-total-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7fbf, #c77dff);
+  transition: width 0.25s ease;
+}
+
+.ccc-total-text {
+  display: block;
+  margin-top: 0.25em;
+  font-size: 0.76em;
+  color: rgba(216, 185, 202, 0.7);
+  text-align: right;
+}
+
+/* 分组：左侧色条 */
+.ccc-grp {
+  position: relative;
+  padding-left: 1em;
+}
+
+.ccc-grp::before {
+  content: '';
+  position: absolute;
+  left: 0.35em;
+  top: 0.55em;
+  bottom: 0.55em;
+  width: 3px;
+  border-radius: 2px;
+}
+
+.ccc-grp-sex::before { background: linear-gradient(#ff7fbf, #c77dff); }
+.ccc-grp-body::before { background: linear-gradient(#f5d76e, #ffb86b); }
+.ccc-grp-mind::before { background: linear-gradient(#7aa2ff, #7fe0c3); }
+.ccc-grp-craft::before { background: linear-gradient(#c9cf8a, #8fb0bf); }
+
+.ccc-grp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.ccc-grp-count {
+  font-size: 0.78em;
+  color: rgba(216, 185, 202, 0.7);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 行：星级 | 正文 | 操作 */
+.ccc-nourish-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.7em;
+  align-items: start;
+  padding: 0.55em 0.2em;
+  border-top: 1px solid rgba(255, 127, 191, 0.10);
+}
+
+.ccc-nourish-row:first-of-type {
+  border-top: none;
+}
+
+.ccc-nourish-row.maxed {
+  background: linear-gradient(90deg, rgba(245, 215, 110, 0.08), transparent 70%);
+  border-radius: 6px;
+  padding-left: 0.4em;
+  padding-right: 0.4em;
+}
+
+/* 菱形星级 */
+.ccc-stars {
+  display: flex;
+  gap: 0.18em;
+  padding-top: 0.2em;
+}
+
+.ccc-star {
+  width: 0.6em;
+  height: 0.6em;
+  transform: rotate(45deg);
+  border-radius: 2px;
+  border: 1px solid rgba(255, 180, 220, 0.35);
+  background: transparent;
+  display: inline-block;
+}
+
+.ccc-star.on {
+  background: linear-gradient(135deg, #ff9fce, #ff5c9a);
+  border-color: transparent;
+  box-shadow: 0 0 6px rgba(255, 120, 180, 0.75);
+}
+
+.ccc-nourish-row.maxed .ccc-star.on {
+  background: linear-gradient(135deg, #f5d76e, #ffb86b);
+  box-shadow: 0 0 8px rgba(245, 215, 110, 0.8);
+}
+
+.ccc-nourish-body {
+  min-width: 0;
+}
+
+.ccc-nourish-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+
+.ccc-nourish-name {
+  font-weight: 700;
+  color: #ffd6ea;
+}
+
+.ccc-nourish-base {
+  font-size: 0.76em;
+  color: rgba(216, 185, 202, 0.6);
+  flex-shrink: 0;
+}
+
+/* 色情小字：引文样式，是这一行的视觉主体 */
+.ccc-nourish-flavor {
+  display: block;
+  margin: 0.28em 0 0.32em;
+  padding-left: 0.55em;
+  border-left: 2px solid rgba(255, 127, 191, 0.45);
+  font-size: 0.92em;
+  line-height: 1.6;
+  color: #ffc4e0;
+}
+
+/* 数值胶囊 */
+.ccc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.ccc-chip {
+  font-size: 0.74em;
+  padding: 0.1em 0.45em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(216, 185, 202, 0.55);
+  background: rgba(255, 255, 255, 0.02);
+  white-space: nowrap;
+}
+
+.ccc-chip.cur {
+  border-color: rgba(255, 127, 191, 0.65);
+  color: #ffd6ea;
+  background: rgba(255, 127, 191, 0.14);
+}
+
+/* 操作列 */
+.ccc-nourish-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25em;
+}
+
+.ccc-nourish-cost {
+  font-size: 0.74em;
+  color: rgba(216, 185, 202, 0.65);
+  white-space: nowrap;
+}
+
+.ccc-badge {
+  font-size: 0.74em;
+  padding: 0.12em 0.5em;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: #2a1c14;
+  background: linear-gradient(135deg, #f5d76e, #ffb86b);
+  font-weight: 700;
+}
+
+/* 满级部位：滋补袋不再有额外效果，只挂一个 MAX 标记 */
+.ccc-max {
+  font-size: 0.72em;
+  padding: 0.12em 0.5em;
+  border-radius: 999px;
+  white-space: nowrap;
+  letter-spacing: 0.1em;
+  color: rgba(232, 198, 220, 0.7);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ccc-locked-note {
+  font-size: 0.74em;
+  color: rgba(216, 185, 202, 0.5);
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* ================= 袋腔实时文本（0.8.4） ================= */
+
+.ccc-side-essence {
+  margin-bottom: 0.35em;
+}
+
+.ccc-live {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28em;
+  padding: 0.35em 0.4em;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 127, 191, 0.12);
+}
+
+/* 滋补 buff 剩余时长（侧栏，储精袋 / 赏味袋容量上面） */
+.ccc-side-buff {
+  color: #ffd6ea;
+  font-size: 0.82em;
+  line-height: 1.45;
+  padding-left: 0.42em;
+  border-left: 2px solid rgba(255, 150, 195, 0.45);
+}
+
+.ccc-live-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.06em;
+}
+
+.ccc-live-text {
+  font-size: 0.82em;
+  line-height: 1.45;
+  color: #e8c6dc;
+  opacity: 0.92;
+}
+
+.ccc-live-storage { color: #f0d3e4; }
+.ccc-live-taste { color: #ffc4e0; }
+.ccc-live-locked { color: rgba(216, 185, 202, 0.5); font-style: italic; }
+
+.ccc-live-num {
+  align-self: flex-end;
+  font-size: 0.7em;
+  color: rgba(255, 214, 234, 0.65);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 和面板按钮之间的切割线 */
+.ccc-live-sep {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0.45em 0 0.4em;
+  color: rgba(255, 127, 191, 0.55);
+  font-size: 0.66em;
+}
+
+.ccc-live-sep::before,
+.ccc-live-sep::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 127, 191, 0.45), transparent);
+}
+
+.ccc-live-sep > i {
+  font-style: normal;
+  opacity: 0.8;
+}
+
+/* ================= 体内器官图（0.8.11） ================= */
+.ccc-organ-wrap { display: flex; justify-content: center; padding: 0.3em 0 0.6em; }
+.ccc-organ { width: min(100%, 25em); height: auto; display: block; overflow: visible; }
+/* 0.66.0：局部放大时 viewBox 变小，器官会被画到框外、盖住 tab / 说明 / 侧栏；聚焦时裁掉。 */
+.ccc-organ-focused .ccc-organ { overflow: hidden; }
+.ccc-organ-particles { pointer-events: none; }
+
+/* ================= v0.9.0 双袋器官图动画 ================= */
+.ccc-organ-v2 .ccc-aura { transform-box: fill-box; transform-origin: center; animation: ccc-v2-breathe 3.4s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-ov-p { transform-box: fill-box; transform-origin: center; animation: ccc-v2-glow 3.6s ease-in-out infinite; pointer-events: none; }
+.ccc-organ-v2 .ccc-core { transform-box: fill-box; transform-origin: center; animation: ccc-v2-core 2.6s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-shaft { animation: ccc-body-shaft 4.2s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-ember { animation: ccc-body-ember 3.2s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-shimmer { animation: ccc-body-shimmer 4.6s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-current { animation: ccc-body-current 5.2s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-honey { animation: ccc-body-honey 5.6s ease-in-out infinite; }
+@keyframes ccc-body-shaft { 0%,100%{opacity:.08;transform:translateY(-2px)} 50%{opacity:.22;transform:translateY(2px)} }
+@keyframes ccc-body-ember { 0%,100%{opacity:.08} 50%{opacity:.26} }
+@keyframes ccc-body-shimmer { 0%{transform:translateX(-8px);opacity:.05} 50%{opacity:.18} 100%{transform:translateX(8px);opacity:.05} }
+@keyframes ccc-body-current { 0%,100%{transform:translateX(-3px)} 50%{transform:translateX(3px)} }
+@keyframes ccc-body-honey { 0%,100%{transform:scale(1);opacity:.10} 50%{transform:scale(1.04);opacity:.22} }
+/* 0.17.1：新体质沿用器官图内“液体叠层”语言，不加外框 */
+.ccc-organ-v2 .ccc-body-heat { animation: ccc-body-heat 4.8s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-tight { animation: ccc-body-tight 3.6s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-pain { animation: ccc-body-pain 2.2s ease-in-out infinite; }
+.ccc-organ-v2 .ccc-body-stain { animation: ccc-body-stain 4.0s ease-in-out infinite; }
+@keyframes ccc-body-heat { 0%,100%{opacity:.04;transform:translateY(2px)} 50%{opacity:.16;transform:translateY(-3px)} }
+@keyframes ccc-body-tight { 0%,100%{opacity:.06;transform:scaleY(.9)} 50%{opacity:.28;transform:scaleY(1.04)} }
+@keyframes ccc-body-pain { 0%,100%{opacity:.18} 45%{opacity:.75} 55%{opacity:.28} }
+@keyframes ccc-body-stain { 0%,100%{opacity:.16;transform:translateY(0)} 50%{opacity:.48;transform:translateY(2px)} }
+.ccc-organ-v2 .ccc-supply { animation: ccc-v2-supply 2.4s ease-in-out infinite; }
+@keyframes ccc-v2-breathe { 0%,100% { opacity: .82; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes ccc-v2-float { 0%,100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-6px); opacity: 1; } }
+@keyframes ccc-v2-glow { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+@keyframes ccc-v2-core {
+  0%,100% { transform: translate(0,0) scale(1); opacity: .92; }
+  20% { transform: translate(2px,-1px) scale(1.04); opacity: 1; }
+  40% { transform: translate(-2px,1px) scale(.98); opacity: .9; }
+  60% { transform: translate(1px,2px) scale(1.06); opacity: 1; }
+  80% { transform: translate(-1px,-2px) scale(1); opacity: .94; }
+}
+@keyframes ccc-v2-supply { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+
+/* ================= v0.9.0 技能树 ================= */
+.ccc-skill-tree { margin: 0.6em 0 0.2em; }
+.ccc-skill-grid { position: relative; margin: 0.6em 0 0.2em; padding: 0.4em 0; }
+.ccc-skill-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.ccc-skill-lines path {
+  fill: none;
+  stroke: rgba(226, 122, 159, 0.42);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.ccc-skill-row {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7em;
+  margin: 0.9em 0;
+  align-items: stretch;
+}
+.ccc-skill-row .ccc-skill-node { margin: 0; }
+.ccc-skill-spacer { min-height: 1px; }
+
+.ccc-skill-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7em;
+  padding: 0.55em 0.7em;
+  margin: 0.35em 0;
+  border: 1px solid rgba(226, 122, 159, 0.24);
+  border-radius: 0.65em;
+  background: rgba(70, 9, 36, 0.45);
+}
+.ccc-skill-root {
+  border-color: rgba(255, 184, 107, 0.55);
+  background: linear-gradient(135deg, rgba(120, 42, 20, 0.55), rgba(66, 8, 34, 0.6));
+}
+.ccc-skill-info { display: flex; flex-direction: column; gap: 0.2em; min-width: 0; }
+.ccc-skill-name { font-weight: 700; color: #ffe7f0; }
+.ccc-skill-desc { color: #cba7b8; font-size: 0.86em; line-height: 1.35; }
+.ccc-skill-branch { margin: 0.5em 0 0 0.8em; padding-left: 0.9em; border-left: 2px solid rgba(226, 122, 159, 0.3); }
+.ccc-skill-branch-label {
+  display: inline-block;
+  margin: 0 0 0.2em -0.9em;
+  padding: 0 0.45em;
+  background: #1a0d18;
+  color: #e2a0b8;
+  font-size: 0.78em;
+}
+.ccc-skill-branch-body { margin-left: 0.2em; }
+.ccc-cap-ladder { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0.25em 0 0.45em; }
+.ccc-cap-chip {
+  min-width: 2.1em;
+  padding: 0.15em 0.4em;
+  border-radius: 999px;
+  border: 1px solid rgba(226, 122, 159, 0.3);
+  text-align: center;
+  font-size: 0.78em;
+  color: #b98ca0;
+}
+.ccc-cap-chip.ccc-cap-done { color: #8e6678; border-color: rgba(142, 102, 120, 0.4); text-decoration: line-through; }
+.ccc-cap-chip.ccc-cap-current { color: #2a101c; background: #f0b6ca; border-color: #f0b6ca; font-weight: 700; }
+.ccc-faction-tree { position: relative; margin: 0.6em 0 0.2em; }
+.ccc-faction-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 0.7em 0.9em;
+  border: 1px solid rgba(255, 184, 107, 0.6);
+  border-radius: 0.75em;
+  background: linear-gradient(135deg, rgba(120, 42, 20, 0.55), rgba(66, 8, 34, 0.6));
+}
+.ccc-faction-root::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.55em;
+  width: 1px;
+  height: 0.55em;
+  background: rgba(226, 122, 159, 0.5);
+}
+.ccc-faction-root-name { font-weight: 700; color: #ffe7f0; font-size: 1.05em; }
+.ccc-faction-root-desc { color: #d8acbd; font-size: 0.85em; }
+.ccc-faction-columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.55em;
+  margin-top: 1em;
+}
+.ccc-faction-columns::before {
+  content: '';
+  position: absolute;
+  top: -0.55em;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: rgba(226, 122, 159, 0.5);
+}
+.ccc-faction-col {
+  min-width: 0;
+  padding: 0.45em 0.45em 0.55em;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top-width: 3px;
+  border-radius: 0.7em;
+}
+.ccc-faction-capacity { border-top-color: #6fc7d8; background: rgba(50, 125, 145, 0.16); }
+.ccc-faction-essence { border-top-color: #e0b35a; background: rgba(150, 112, 35, 0.16); }
+.ccc-faction-absorb { border-top-color: #e27a9f; background: rgba(150, 40, 90, 0.16); }
+.ccc-faction-body { border-top-color: #7fcf9b; background: rgba(45, 125, 75, 0.16); }
+.ccc-faction-sense { border-top-color: #b49cff; background: rgba(86, 64, 150, 0.18); }
+.ccc-faction-technique { border-top-color: #ff9f6e; background: rgba(150, 75, 35, 0.16); }
+.ccc-faction-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  padding: 0.1em 0.2em 0.45em;
+  margin-bottom: 0.35em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ccc-faction-title { font-weight: 700; color: #ffe7f0; font-size: 0.9em; }
+.ccc-faction-sub { color: #cba7b8; font-size: 0.76em; }
+.ccc-faction-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  margin: 0.4em 0;
+  padding: 0.5em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.55em;
+  background: rgba(18, 8, 16, 0.42);
+}
+.ccc-faction-node .ccc-skill-desc { font-size: 0.78em; }
+@media (max-width: 900px) {
+  .ccc-faction-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .ccc-faction-columns { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .ccc-skill-row { grid-template-columns: 1fr; }
+  .ccc-skill-spacer { display: none; }
+  .ccc-skill-lines { display: none; }
+}
+
+/* ================= v0.9.0 器官共享小窗 / 同页放大 ================= */
+.ccc-organ-card { position: relative; }
+.ccc-organ-status { padding: 0 0.2em 0.2em; }
+.ccc-pop-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  background: rgba(5, 2, 8, 0.18);
+}
+.ccc-organ-tools { display: flex; justify-content: flex-end; padding: 0 0 0.2em; }
+.ccc-organ-zoomed .ccc-organ { width: min(100%, 48em); }
+.ccc-organ-popover {
+  position: absolute;
+  top: 2.8em;
+  right: 0.8em;
+  z-index: 30;
+  width: min(24em, calc(100% - 1.6em));
+  max-height: 70vh;
+  overflow: auto;
+  padding: 0.8em 0.9em 0.7em;
+  border: 1px solid rgba(226, 122, 159, 0.55);
+  border-radius: 0.8em;
+  background: rgba(22, 9, 18, 0.97);
+  box-shadow: 0 0.8em 2em rgba(0, 0, 0, 0.55);
+}
+.ccc-pop-close {
+  position: absolute;
+  top: 0.25em;
+  right: 0.35em;
+  width: 1.7em;
+  height: 1.7em;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1cddb;
+  font-size: 1.1em;
+  line-height: 1;
+  cursor: pointer;
+}
+.ccc-pop-close:hover { background: rgba(255, 255, 255, 0.18); }
+.ccc-liquid-selected {
+  stroke: #fff6fa !important;
+  stroke-width: 2px !important;
+  filter: drop-shadow(0 0 4px rgba(255, 220, 235, 0.9));
+}
+@media (max-width: 640px) {
+  .ccc-organ-popover {
+    position: fixed;
+    left: 0.6em;
+    right: 0.6em;
+    bottom: 0.6em;
+    top: auto;
+    width: auto;
+    max-height: 58vh;
+  }
+}
+
+/* ===== 0.17.1 新 tag 视觉 =====
+ * 体质不在器官图里加外框；只做液体叠层。
+ * 精液效果沿用粒子/气泡语言，不新增方框。
+ */
+.ccc-particle.semen-warm { fill: #ff9f7a; animation: ccc-particle-warm 3.6s ease-in-out infinite; }
+.ccc-particle.semen-moist { fill: #9fd6c0; animation: ccc-particle-moist 4.2s ease-in-out infinite; }
+@keyframes ccc-particle-warm {
+  0%,100% { opacity:.3; transform: translateY(0) scale(.85); }
+  50% { opacity:1; transform: translateY(-4px) scale(1.2); }
+}
+@keyframes ccc-particle-moist {
+  0%,100% { opacity:.25; transform: scale(.8); }
+  45% { opacity:.9; transform: scale(1.25); }
+  70% { opacity:.45; transform: scale(1.05); }
+}
+
+.ccc-stack-seg.semen-warm::before { background-image: radial-gradient(circle, #ff9f7a 0 2.2px, transparent 2.8px); background-size: 8px 8px; animation: ccc-particle-warm 3.6s ease-in-out infinite; }
+.ccc-stack-seg.semen-moist::before { background-image: radial-gradient(circle, #9fd6c0 0 2px, transparent 2.6px); background-size: 7px 7px; animation: ccc-particle-moist 4.2s ease-in-out infinite; }
+.ccc-swatch.semen-warm::before { background-image: radial-gradient(circle, #ff9f7a 0 1px, transparent 1.5px); }
+.ccc-swatch.semen-moist::before { background-image: radial-gradient(circle, #9fd6c0 0 1px, transparent 1.5px); }
+.ccc-seg-semen.semen-warm { animation: ccc-ring-pulse 3.6s ease-in-out infinite; }
+.ccc-seg-semen.semen-moist { animation: ccc-ring-pulse 4.2s ease-in-out infinite; }
+.ccc-particle.semen-warm, .ccc-particle.semen-moist { background: currentColor; }
+
+.ccc-swatch.body-warm, .ccc-stack-seg.body-warm { border-color: transparent; background: radial-gradient(circle at 45% 45%, rgba(255,156,122,.7), rgba(255,156,122,.08) 68%); box-shadow: 0 0 7px rgba(255,156,122,.55); }
+.ccc-swatch.body-tight, .ccc-stack-seg.body-tight { border-color: transparent; background: repeating-linear-gradient(90deg, rgba(232,139,154,.7) 0 2px, rgba(232,139,154,.08) 2px 5px); box-shadow: 0 0 6px rgba(232,139,154,.45); }
+.ccc-swatch.body-pain, .ccc-stack-seg.body-pain { border-color: transparent; background: radial-gradient(circle at 50% 40%, rgba(209,107,127,.8), rgba(209,107,127,.06) 72%); box-shadow: 0 0 7px rgba(209,107,127,.5); }
+.ccc-swatch.body-stain, .ccc-stack-seg.body-stain { border-color: transparent; background: radial-gradient(circle at 35% 35%, rgba(224,176,106,.75), rgba(224,176,106,.05) 68%); box-shadow: 0 0 6px rgba(224,176,106,.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ccc-particle.semen-warm, .ccc-particle.semen-moist,
+  .ccc-stack-seg.semen-warm::before, .ccc-stack-seg.semen-moist::before,
+  .ccc-seg-semen.semen-warm, .ccc-seg-semen.semen-moist { animation: none !important; }
+}
+
+/* ================= 技能树（0.20.0） ================= */
+.ccc-skillmap { position: relative; margin: 0.6em 0 0.2em; }
+
+.ccc-skroot {
+  position: relative; z-index: 2; width: max-content; margin: 0 auto;
+  padding: 7px 14px; text-align: center;
+  border: 1px solid rgba(255, 184, 107, 0.6); border-radius: 0.7em;
+  background: linear-gradient(135deg, rgba(120, 42, 20, 0.55), rgba(66, 8, 34, 0.6));
+}
+.ccc-skroot::after {
+  content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 18px;
+  background: rgba(226, 122, 159, 0.45);
+}
+.ccc-skroot-b { display: block; font-weight: 700; color: #ffe7f0; }
+.ccc-skroot-s { font-size: 0.8em; color: #d8acbd; }
+
+.ccc-skrow { position: relative; display: grid; gap: 12px; padding-top: 22px; align-items: start; }
+.ccc-skrow-a { grid-template-columns: 2fr 1fr 1fr; }
+.ccc-skrow-b { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ccc-skrow::before {
+  content: ''; position: absolute; left: 8%; right: 8%; top: 0; height: 1px;
+  background: rgba(226, 122, 159, 0.35);
+}
+
+.ccc-skcut {
+  position: relative; height: 1px; margin: 18px 0 0;
+  border-top: 1px dashed rgba(120, 200, 255, 0.45);
+}
+.ccc-skcut::before, .ccc-skcut::after {
+  content: ''; position: absolute; left: 50%; width: 1px; background: rgba(120, 200, 255, 0.45);
+}
+.ccc-skcut::before { top: -18px; height: 18px; }
+.ccc-skcut::after { top: 1px; height: 18px; }
+
+.ccc-skcell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.ccc-skcell::before {
+  content: ''; position: absolute; left: 50%; top: -22px; bottom: 0; width: 1px;
+  background: rgba(255, 255, 255, 0.13); z-index: 0;
+}
+.ccc-skh { position: relative; z-index: 1; text-align: center; }
+.ccc-skh-b { display: block; font-weight: 700; font-size: 0.85em; color: var(--c); }
+.ccc-skh-s { font-size: 0.72em; color: #8e6678; }
+
+.ccc-sknode {
+  position: relative; z-index: 1; width: 88px; height: 88px; padding: 6px 4px;
+  border-radius: 0.6em; border: 1px solid rgba(255, 255, 255, 0.1); background: #22101c;
+  color: #ffe7f0; text-align: center; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px;
+}
+.ccc-sknode:hover { border-color: var(--c); }
+.ccc-sknm { font-size: 0.72em; font-weight: 700; line-height: 1.22; }
+.ccc-skpips { display: flex; gap: 3px; }
+.ccc-skpip { width: 5px; height: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); }
+.ccc-skpip.on { background: var(--c); border-color: var(--c); }
+.ccc-skpip.next { border-color: var(--c); box-shadow: 0 0 4px var(--c); }
+.ccc-sksub { font-size: 0.62em; color: #b98ca0; line-height: 1.25; }
+.ccc-sk-can { border-color: var(--c); box-shadow: 0 0 10px -4px var(--c); }
+.ccc-sk-lock { opacity: 0.55; }
+.ccc-sk-max .ccc-sksub { color: #8fe0b0; }
+
+.ccc-skgroup {
+  width: 100%; padding: 8px; border: 1px solid rgba(111, 199, 216, 0.35);
+  border-radius: 0.7em; background: rgba(50, 125, 145, 0.1);
+}
+.ccc-skgh { text-align: center; margin-bottom: 6px; }
+.ccc-skgh-b { display: block; font-weight: 700; color: #bfeaf5; font-size: 0.84em; }
+.ccc-skgh-s { font-size: 0.7em; color: #8fc6d4; }
+.ccc-skecols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ccc-skeol { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ccc-sktagrow {
+  display: flex; justify-content: center; margin-top: 8px; padding-top: 7px;
+  border-top: 1px dashed rgba(154, 167, 184, 0.35);
+}
+
+.ccc-skcell-empty {
+  justify-content: center; min-height: 120px; padding: 10px 8px;
+  border: 1px dashed rgba(154, 167, 184, 0.35); border-radius: 0.7em;
+}
+
+.ccc-sk-detail-h { display: flex; align-items: center; gap: 10px; margin: 0.6em 0 0.4em; }
+.ccc-sk-name { font-size: 1.1em; font-weight: 700; color: #ffe7f0; }
+.ccc-sk-lv {
+  font-size: 0.8em; padding: 1px 8px; border-radius: 99px;
+  border: 1px solid #e27a9f; color: #ffcfe6;
+}
+.ccc-skrow2 { display: flex; gap: 8px; font-size: 0.9em; line-height: 1.5; }
+.ccc-sk-k { flex: 0 0 4.6em; color: #b98ca0; }
+.ccc-sk-v { color: #eadbe5; }
+
+.ccc-sklvlist { display: flex; flex-direction: column; gap: 2px; margin: 0.3em 0 0.8em; }
+.ccc-sklv { display: flex; gap: 8px; font-size: 0.86em; line-height: 1.5; color: #c9a7b8; }
+.ccc-sklv-done { color: #9fd6c0; }
+.ccc-sklv-cur { color: #ffd9b0; }
+.ccc-sklv-mark { flex: 0 0 1em; }
+.ccc-sklv-no { flex: 0 0 2.4em; }
+
+@media (max-width: 560px) {
+  .ccc-skrow-a, .ccc-skrow-b { grid-template-columns: 1fr; }
+}
+
+.ccc-skc-cap { --c: #6fc7d8; }
+.ccc-skc-ess { --c: #e0b35a; }
+.ccc-skc-abs { --c: #e27a9f; }
+.ccc-skc-sense { --c: #b49cff; }
+.ccc-skc-tech { --c: #ff9f6e; }
+.ccc-skc-cauldron { --c: #ffb86b; }
+
+.ccc-sklv-t { flex: 1; min-width: 0; }
+.ccc-skflavor {
+  margin: 0.45em 0 0.15em; padding: 0.5em 0.7em; border-left: 2px solid #e27a9f;
+  background: rgba(226, 122, 159, 0.08); border-radius: 0 0.4em 0.4em 0;
+  color: #e9c6d4; font-size: 0.9em; line-height: 1.6; font-style: italic;
+}
+
+.ccc-sk-popover { width: min(26em, calc(100% - 1.6em)); top: 1.2em; right: 0.6em; }
+
+/* ===== 器官侧视图（0.21.0） ===== */
+.ccc-sideview { position: relative; }
+.ccc-side-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.ccc-side-name { font-size: 1.05em; font-weight: 700; color: #ffe7f0; }
+.ccc-side-cap { margin-left: auto; font-size: 0.8em; color: #b98ca0; font-variant-numeric: tabular-nums; }
+.ccc-side { position: relative; display: flex; gap: 40px; align-items: flex-start; }
+.ccc-side-tube {
+  position: relative; width: 54px; height: 340px; flex: 0 0 54px;
+  border: 1px solid rgba(255,255,255,.22); background: #0e060d; overflow: hidden;
+}
+.ccc-side-seg { position: absolute; left: 0; right: 0; }
+.ccc-side-seg::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 60%);
+}
+.ccc-side-rows {
+  flex: 1; min-width: 0; height: 340px; overflow-y: auto; overflow-x: hidden;
+  border: 1px solid rgba(255,255,255,.09); border-radius: 6px; background: #22101c;
+  scrollbar-width: thin;
+}
+.ccc-side-rows {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-width: auto;
+  scrollbar-color: rgba(255,127,191,.75) rgba(255,255,255,.06);
+  scrollbar-gutter: stable;
+}
+.ccc-side-rows::-webkit-scrollbar { width: 10px; }
+.ccc-side-rows::-webkit-scrollbar-track { background: rgba(255,255,255,.06); border-radius: 99px; }
+.ccc-side-rows::-webkit-scrollbar-thumb {
+  background: rgba(255,127,191,.65);
+  border-radius: 99px;
+  border: 2px solid rgba(20,8,16,.85);
+}
+.ccc-side-rows::-webkit-scrollbar-thumb:hover { background: rgba(255,127,191,.9); }
+.ccc-side-row {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 10px; cursor: pointer;
+  border-bottom: 1px solid rgba(255,255,255,.06); background: #22101c; overflow: hidden;
+}
+.ccc-side-row:last-child { border-bottom: 0; }
+.ccc-side-row:hover { background: #2a1424; }
+.ccc-side-fill { position: absolute; left: 0; top: 0; bottom: 0; opacity: .14; pointer-events: none; }
+.ccc-side-row > span { position: relative; }
+.ccc-side-sw {
+  width: 14px; height: 14px; flex: 0 0 14px; border-radius: 2px;
+  border: 1px solid rgba(255,255,255,.25);
+}
+.ccc-side-who { flex: 0 0 5.4em; font-size: 0.8em; font-weight: 700; color: #ffe7f0; }
+.ccc-side-ml { flex: 0 0 4.6em; font-size: 0.78em; color: #e9c6d4; font-variant-numeric: tabular-nums; }
+.ccc-side-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.ccc-side-tag {
+  font-size: 0.66em; padding: 0 7px; line-height: 17px; border-radius: 99px;
+  border: 1px solid rgba(226,122,159,.35); color: #e2a0b8; white-space: nowrap;
+}
+.ccc-side-tag.body { border-color: rgba(245,215,110,.35); color: #f5d76e; }
+.ccc-side-tag.semen { border-color: rgba(255,143,216,.35); color: #ff8fd8; }
+.ccc-side-links { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ccc-quote {
+  margin: 6px 0 8px; padding: 6px 9px; border-left: 2px solid rgba(226,122,159,.6);
+  background: rgba(226,122,159,.07); border-radius: 0 4px 4px 0;
+  font-size: 0.86em; line-height: 1.65; color: #e9c6d4; font-style: italic;
+}
+
+/* ===== 持续 tag 生效特效（0.22.0） ===== */
+.ccc-tfx-bub { opacity: 0; animation: ccc-bub 3.2s ease-in infinite; }
+@keyframes ccc-bub {
+  0% { transform: translateY(10px) scale(.7); opacity: 0; }
+  20% { opacity: .9; }
+  80% { opacity: .7; }
+  100% { transform: translateY(-40px) scale(1.05); opacity: 0; }
+}
+.ccc-tfx-surge { opacity: 0; animation: ccc-surge 2.8s ease-in-out infinite; }
+@keyframes ccc-surge {
+  0% { transform: translateY(6px); opacity: 0; }
+  30% { opacity: .9; }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+.ccc-tfx-smoke { opacity: 0; animation: ccc-smoke 3.2s ease-in-out infinite; }
+@keyframes ccc-smoke {
+  0% { transform: translateY(4px); opacity: 0; }
+  25% { opacity: .6; }
+  100% { transform: translateY(-12px); opacity: 0; }
+}
+.ccc-tfx-drop { opacity: 0; animation: ccc-drop 2.4s linear infinite; }
+@keyframes ccc-drop {
+  0% { transform: translateY(-2px); opacity: 0; }
+  15% { opacity: .9; }
+  85% { opacity: .8; }
+  100% { transform: translateY(16px); opacity: 0; }
+}
+.ccc-tfx-ripple { opacity: 0; animation: ccc-ripple 3s ease-in-out infinite; }
+@keyframes ccc-ripple {
+  0% { transform: translateY(6px); opacity: 0; }
+  30% { opacity: .85; }
+  100% { transform: translateY(-9px); opacity: 0; }
+}
+.ccc-tfx-fog { opacity: 0; filter: blur(1.6px); animation: ccc-fog 4s ease-in-out infinite; }
+@keyframes ccc-fog {
+  0% { transform: translateX(-6px); opacity: 0; }
+  30% { opacity: .35; }
+  100% { transform: translateX(7px); opacity: 0; }
+}
+.ccc-tfx-silt { opacity: 0; animation: ccc-silt 3s linear infinite; }
+@keyframes ccc-silt {
+  0% { transform: translateY(-5px); opacity: 0; }
+  20% { opacity: .85; }
+  100% { transform: translateY(13px); opacity: 0; }
+}
+.ccc-tfx-ring { fill: none; stroke-width: 2.6; opacity: .2; animation: ccc-ring 2.8s ease-in-out infinite; }
+@keyframes ccc-ring {
+  0%, 100% { opacity: .2; }
+  50% { opacity: .95; }
+}
+.ccc-tfx-mote { opacity: 0; animation: ccc-mote 2.8s ease-out infinite; }
+@keyframes ccc-mote {
+  0% { transform: translateY(5px); opacity: 0; }
+  25% { opacity: .9; }
+  100% { transform: translateY(-11px); opacity: 0; }
+}
+.ccc-tfx-bub, .ccc-tfx-surge, .ccc-tfx-smoke, .ccc-tfx-drop,
+.ccc-tfx-ripple, .ccc-tfx-fog, .ccc-tfx-silt, .ccc-tfx-mote {
+  transform-box: fill-box; transform-origin: center;
+}
+
+/* ================= 手记重构（0.27.1） ================= */
+.ccc-npc-card-header { flex-wrap: wrap; }
+.ccc-npc-card-medal { display: inline-flex; align-items: center; gap: 0.25em; padding: 0.18em 0.5em 0.18em 0.4em; border-radius: 999px; font-size: 0.72em; font-weight: 700; letter-spacing: 0.06em; color: #3a2508; background: linear-gradient(180deg, #ffe9a8, #e8b84a); border: 1px solid rgba(255, 230, 150, 0.9); box-shadow: 0 0 8px rgba(255, 200, 80, 0.35); white-space: nowrap; }
+.ccc-npc-card-medal::before { content: '🎖'; font-size: 1.1em; }
+.ccc-npc-card-medal[hidden] { display: none; }
+.ccc-npc-card-chips { display: flex; flex-wrap: wrap; gap: 0.3em; margin-left: auto; justify-content: flex-end; }
+.ccc-npc-card-chip { font-size: 0.72em; padding: 0.2em 0.45em; border-radius: 999px; border: 1px solid rgba(255, 127, 191, 0.3); background: rgba(255, 127, 191, 0.08); color: #e8c6d8; white-space: nowrap; }
+.ccc-npc-card-chip.ok { border-color: rgba(140, 220, 170, 0.35); background: rgba(80, 180, 120, 0.12); color: #bfe8cf; }
+.ccc-npc-card-chip.gold { border-color: rgba(255, 210, 100, 0.4); background: rgba(255, 200, 80, 0.1); color: #f0d79a; }
+.ccc-npc-rows { display: flex; flex-direction: column; }
+.ccc-npc-row { display: grid; grid-template-columns: 5.2em 1fr; gap: 0.15em 0.7em; padding: 0.42em 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.ccc-npc-row .k { font-size: 0.78em; color: #ff9fce; letter-spacing: 0.08em; padding-top: 0.08em; }
+.ccc-npc-row .v { font-weight: 700; color: #ffd6ea; }
+.ccc-npc-row .e { grid-column: 2; font-size: 0.82em; color: #d8b9ca; opacity: 0.85; }
+.ccc-npc-row .e .ccc-btn { margin-top: 0.2em; display: block; }
+.ccc-npc-row-locked .v { color: #8f6b7c; }
+.ccc-npc-actions { margin-top: 0.7em; }
+.ccc-npc-actions .ccc-btn { width: 100%; padding: 0.55em 0.8em; font-weight: 700; border-color: rgba(255, 127, 191, 0.5); background: linear-gradient(180deg, rgba(255, 150, 195, 0.28), rgba(200, 85, 140, 0.22)); }
+
+/* ===== v0.49.0 女性魅魔手记 / 女性图鉴 ===== */
+
+/* 女性卡：冷色蓝紫 accent，和男性玫瑰金分开；结构完全沿用同一套 */
+.ccc-npc-card.female {
+  border-color: rgba(150, 140, 255, 0.42);
+  background: linear-gradient(135deg, rgba(140, 130, 255, 0.13), rgba(90, 60, 170, 0.13));
+}
+.ccc-npc-card.female .ccc-npc-card-body { border-top-color: rgba(150, 140, 255, 0.22); }
+.ccc-npc-card.female .ccc-npc-row .k { color: #b9a8ff; }
+.ccc-npc-card.female .ccc-npc-row .v { color: #ddd0ff; }
+.ccc-npc-card.female .ccc-npc-row .e { color: #b7aed6; }
+.ccc-npc-card.female .ccc-npc-card-bar span { background: linear-gradient(90deg, #b9a8ff, #7a5bd6); }
+.ccc-npc-card.female .ccc-npc-actions .ccc-btn {
+  border-color: rgba(150, 140, 255, 0.45);
+  background: linear-gradient(180deg, rgba(150, 140, 255, 0.22), rgba(90, 60, 170, 0.18));
+}
+
+/* 灰色占位：采集 / 品尝 / 3C 盖章 / 提名 */
+.ccc-npc-row-off .v { color: #8a86a8; font-weight: 600; }
+.ccc-npc-row-off .e { color: #8a86a8; opacity: 0.75; }
+.ccc-btn-off,
+.ccc-btn-off:disabled {
+  opacity: 0.5;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+}
+.ccc-btn-off:hover { background: rgba(160, 50, 105, 0.28); }
+
+/* 图鉴：两大块的分组标题 */
+.ccc-codex-group { margin: 1.2em 0 0.15em; }
+.ccc-codex-group-title {
+  font-size: 1.02em;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffd6ea;
+}
+.ccc-codex-group-sub {
+  font-size: 0.78em;
+  color: #b9a3b4;
+  margin-top: 0.2em;
+  letter-spacing: 0.04em;
+}
+
+/* 女性图鉴卡片：常亮，不走「未收录」样式 */
+.ccc-codex-card-female { border-color: rgba(150, 140, 255, 0.28); }
+.ccc-codex-card-nectar .ccc-codex-name { color: #ddd0ff; }
+.ccc-codex-card-nectar .ccc-codex-sub { color: #9d92c8; }
+.ccc-codex-fx-female { background: #141024; }
+.ccc-codex-fx-big.ccc-codex-fx-female { position: relative; }
+
+/* 风味：色块（颜色由 JS 写成 inline 渐变，这里只保证填满） */
+.nfx-flavor { background-clip: padding-box; }
+
+/* 体质：斜向条纹，持续滚动（周期 12px，与 JS 的 background-size 对齐） */
+.nfx-stripes { animation: nfx-stripes-move 1.6s linear infinite; }
+@keyframes nfx-stripes-move {
+  from { background-position: 0 0; }
+  to { background-position: 12px 12px; }
+}
+
+/* 爱液效果：粒子 */
+.nfx-particles { position: relative; overflow: hidden; }
+.nfx-particles .nfx-dots { position: absolute; inset: 0; display: block; }
+.nfx-particles .nfx-dots i {
+  position: absolute;
+  width: 14%;
+  height: 14%;
+  border-radius: 50%;
+  opacity: .85;
+  animation: nfx-dot-float 3.4s ease-in-out infinite;
+}
+@keyframes nfx-dot-float {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(.85); opacity: .55; }
+  50% { transform: translate3d(8%, -16%, 0) scale(1.15); opacity: 1; }
+}
+
+/* App 2.0 作用域内的配套覆盖 */
+.ccc20 .ccc-codex-group-title { color: var(--text); }
+.ccc20 .ccc-codex-group-sub { color: var(--text3); }
+.ccc20 .ccc-codex-card-nectar { border-color: rgba(150, 140, 255, 0.22); }
+.ccc20 .ccc-codex-card-nectar .ccc-codex-name { color: var(--text); }
+.ccc20 .ccc-codex-card-nectar .ccc-codex-sub { color: var(--text3); }
+
+/* ---- 0.55.0 液体图鉴 ---------------------------------------------------
+ * 三种材质和器官图里一一对应：普通精液 = 白底 + 黄块；
+ * 女 NPC 爱液 = 无色玻璃（白边 + 高光 + 气泡）；主角爱液 = 淡紫玻璃 + 内发光。
+ * 底色统一压深，否则无色玻璃看不出边界。 */
+.ccc-codex-card-liquid { border-color: rgba(120, 190, 235, 0.26); }
+.ccc-codex-card-liquiditem .ccc-codex-name { color: #d8ecff; }
+.ccc-codex-card-liquiditem .ccc-codex-sub { color: #8fa6bd; }
+.ccc-codex-card-liquiditem.ccc-codex-locked { opacity: .62; }
+.ccc-codex-card-liquiditem.ccc-codex-locked .ccc-codex-name { color: #8f8f9f; }
+.ccc-codex-fx-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a121a;
+  color: #7e6b7e;
+  font-size: 22px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #4a2c42;
+}
+.ccc-codex-fx-liquid {
+  background: #0f0b14;
+  position: relative;
+  overflow: hidden;
+}
+.ccc-codex-fx-big.ccc-codex-fx-liquid { position: relative; overflow: hidden; }
+
+/* 普通精液：黄块 */
+.nfx-plain .nfx-blocks { position: absolute; inset: 0; display: block; }
+.nfx-plain .nfx-blocks i {
+  position: absolute;
+  display: block;
+  border-radius: 22%;
+  background: #f2dd93;
+  opacity: .6;
+}
+
+/* 玻璃（含主角）：高光和气泡 */
+.nfx-spec, .nfx-bub { position: absolute; inset: 0; display: block; pointer-events: none; }
+.nfx-spec i {
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+  background: #ffffff;
+  opacity: .5;
+}
+.nfx-bub i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-sizing: border-box;
+  animation: nfx-bub-rise 4.2s ease-in-out infinite;
+}
+.nfx-bub i:nth-child(2) { animation-delay: 1.6s; }
+@keyframes nfx-bub-rise {
+  0%, 100% { transform: translate3d(0, 6%, 0) scale(.9); opacity: .45; }
+  50% { transform: translate3d(0, -8%, 0) scale(1.08); opacity: .85; }
+}
+
+/* 主角爱液：脉动的内发光 */
+.nfx-pc { animation: nfx-pc-glow 3.6s ease-in-out infinite; }
+@keyframes nfx-pc-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+.ccc20 .ccc-codex-card-liquiditem .ccc-codex-name { color: var(--text); }
+.ccc20 .ccc-codex-card-liquiditem .ccc-codex-sub { color: var(--text3); }
+
+/* ---- 0.61.0 丹方图鉴 ---------------------------------------------------
+ * 卡片左边一个方块字符（味/体/液/精），女用偏粉、男用偏蓝，和丹药两栏呼应。 */
+.ccc-codex-card-danfang { border-color: rgba(200, 170, 235, 0.28); }
+.ccc-codex-card-danfangitem .ccc-codex-name { color: #efe0ff; }
+.ccc-codex-card-danfangitem .ccc-codex-sub { color: #a294bd; }
+.ccc-codex-fx-danfang {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05em;
+  font-weight: 800;
+  color: #2a1030;
+  border-radius: 9px;
+  background: linear-gradient(160deg, #e9d9ff, #b9a0e6);
+}
+.ccc-codex-fx-danfang.is-male { background: linear-gradient(160deg, #d7e8ff, #8fb4e6); }
+.ccc-codex-fx-danfang.is-locked {
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.4);
+}
+.ccc-codex-card-danfangitem.codex-unknown .ccc-codex-name { color: rgba(255, 255, 255, 0.42); }
+.ccc-codex-card-danfangitem.codex-unknown { opacity: 0.72; }
+.ccc20 .ccc-codex-card-danfangitem .ccc-codex-name { color: var(--text); }
+.ccc20 .ccc-codex-card-danfangitem .ccc-codex-sub { color: var(--text3); }
+
+/* ===== 0.68.0：肉鼎炼制遮罩（竖管 + 来源行整块盖住） ===== */
+.ccc-cauldron-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+  text-align: center;
+  border-radius: 6px;
+  background: rgba(10, 6, 12, 0.84);
+}
+.ccc-lock-title { font-size: 1.02em; font-weight: 700; color: #ffe7f0; }
+.ccc-lock-sub { font-size: 0.82em; color: #d8acbd; font-variant-numeric: tabular-nums; }
+.ccc-lock-bar {
+  width: 78%;
+  height: 0.5em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.ccc-lock-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9ec4, #ffd58a);
+  transition: width 0.3s linear;
+}
+.ccc-lock-note { font-size: 0.72em; color: #a993a3; }
+
+/* 0.69.0：说明页的章节按钮（8 个尽量挤在一行） */
+.ccc-guide-tabs { gap: 0.25em; }
+.ccc-guide-tabs .ccc-tab { padding: 0.28em 0.58em; font-size: 0.92em; }
+
+/* 0.75.9：混合类别固定视觉 —— 彩色光斑 / 彩色星屑 */
+.ccc-mixed-blob {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ccc-mixed-blob 6.2s ease-in-out infinite;
+}
+@keyframes ccc-mixed-blob {
+  0%, 100% { transform: scale(0.94) translate(0, 2px); }
+  50% { transform: scale(1.06) translate(1px, -2px); }
+}
+.ccc-mixed-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ccc-mixed-star 4.2s ease-in-out infinite;
+}
+@keyframes ccc-mixed-star {
+  0%, 100% { transform: scale(0.85) rotate(0deg); }
+  50% { transform: scale(1.15) rotate(45deg); }
+}
+
+.ccc-pc-flow {
+  stroke-dasharray: 7 15;
+  animation: ccc-pc-flow 1.8s linear infinite;
+}
+@keyframes ccc-pc-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -44; }
+}
+
+/* 0.73.0：转入类按钮 = 标签 + ▲（5）▼
+ * 0.84.x：小窗里宽度只有 ~22em，原来固定两列会把 6 个字的标签挤成竖排。
+ * 现在：单行 flex（标签可收缩 + 不换行）、数字框固定窄宽度、列数按容器自适应。 */
+.ccc-tf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45em;
+  min-width: 0;
+  margin: 2px 4px 2px 0;
+}
+.ccc-tf > .ccc-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 0.74.0：储精袋小窗里 6 个转入控件；0.84.x 起列数随容器宽度自适应（<28em 时单列） */
+.ccc-tf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  gap: 8px 12px;
+  margin: 4px 0 2px;
+}
+.ccc-tf-grid .ccc-tf {
+  margin: 0;
+}
+.ccc-tf-spin {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 0 auto;
+  line-height: 1;
+}
+.ccc-tf-arrow {
+  width: 2em;
+  height: 1.45em;
+  padding: 0;
+  border: 1px solid #a34d78;
+  border-radius: 3px;
+  background: rgba(160, 50, 105, 0.28);
+  color: #ffe6f2;
+  font-size: 0.86em;
+  line-height: 1;
+  cursor: pointer;
+}
+.ccc-tf-arrow:hover { background: rgba(200, 70, 135, 0.5); }
+.ccc-tf-num-box {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  font-size: 0.86em;
+  color: #e9c6d4;
+  cursor: text;
+}
+.ccc-tf-paren { opacity: 0.75; flex: 0 0 auto; }
+.ccc-tf-num {
+  width: 2.2em;
+  max-width: 2.6em;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(226, 122, 159, 0.6);
+  background: transparent;
+  color: #ffe7f0;
+  font: inherit;
+  font-size: 1em;
+  text-align: center;
+}
+.ccc-tf-num:focus { outline: none; border-bottom-color: #ffd0df; }
+
+/* 0.75.17 榜单段位 chip（女性粉色） */
+.ccc20 .bname .v.tier{color:#d9b6ff;background:rgba(180,140,255,.10);border-color:rgba(180,140,255,.28);}
+.ccc20 .bname .v.tier.pink{color:#ff9ec4;background:rgba(255,92,138,.12);border-color:rgba(255,92,138,.30);}
+
+/* 0.75.17 NPC 页「奖项」区（原生页面，非 .ccc20 作用域） */
+.ccc-npc-awards{margin:0 0 10px;}
+.ccc-npc-awards .a-label{font-size:12px;color:#9b9ba6;margin-bottom:8px;letter-spacing:.04em;}
+.ccc-npc-awards .a-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.ccc-npc-awards .a-3c{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border-radius:99px;
+  background:linear-gradient(180deg,#3a2f14,#241c0b);border:1px solid #6b541f;color:#f3d27c;}
+.ccc-npc-awards .a-3c .coin{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,#ffe9a6,#e0ae3c 60%,#a97a1e);color:#3a2a08;font-size:8px;font-weight:900;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);}
+.ccc-npc-awards .a-3c .t{font-size:11px;font-weight:700;letter-spacing:.03em;}
+.ccc-npc-awards .a-3c .s{font-size:8px;color:#c9a95f;letter-spacing:.02em;}
+.ccc-npc-awards .a-chip{height:30px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;
+  font-size:11px;font-weight:700;letter-spacing:.03em;border:1px solid rgba(245,199,76,.38);
+  background:linear-gradient(180deg,rgba(245,199,76,.16),rgba(245,199,76,.06));color:#f0d089;}
+.ccc-npc-awards .a-chip.champ{color:#ffdf9a;border-color:rgba(255,201,92,.55);
+  background:linear-gradient(180deg,rgba(255,201,92,.22),rgba(255,201,92,.08));}
+.ccc-npc-awards .a-chip.pink{color:#ffb3d0;border-color:rgba(255,92,138,.45);
+  background:linear-gradient(180deg,rgba(255,92,138,.18),rgba(255,92,138,.06));}
+.ccc-npc-awards .a-empty{font-size:11px;color:#77777f;}
+
+/* 0.75.19 奖项块独立在魅魔手记卡片上方 */
+#ccc-npc-awards{margin:0 0 10px;padding:0;}
+#ccc-npc-awards .a-row{gap:6px;}
+
+/* 0.76.0：精华不足时按钮不可点 */
+.ccc-btn:disabled, .ccc-btn-disabled { opacity: .45; cursor: default; pointer-events: none; }
+.ccc-btn:disabled:hover, .ccc-btn-disabled:hover { filter: none; }
+
+/* 0.76.0：宫腔 · 丹药侧栏 */
+.ccc-pill-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.ccc-pill-card { background: #1c1019; border: 1px solid #5a3045; border-radius: 8px; padding: 8px 8px 6px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.ccc-pill-card.ccc-pill-packed { border-color: #c9a04b; box-shadow: inset 0 0 0 1px rgba(201,160,75,.35); }
+.ccc-pill-diamond { width: 100%; max-width: 120px; height: auto; display: block; }
+.ccc-pill-diamond polygon { fill: rgba(160,50,105,.14); stroke: #c8558c; stroke-width: 1.6; }
+.ccc-pill-diamond text { fill: #ffd0df; font-size: 12px; font-weight: 700; }
+.ccc-pill-count { font-size: 12px; color: #ffd0df; letter-spacing: .04em; }
+.ccc-pill-actions { display: flex; gap: 6px; width: 100%; margin-top: auto; }
+.ccc-pill-actions .ccc-btn { flex: 1; font-size: 10.5px; padding: 2px 4px; }
+@media (max-width: 520px) { .ccc-pill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 0.76.0：对话菜单「我想给你一个礼物」 */
+.ccc-gift-row { margin-top: 6px; }
+.ccc-gift-link { cursor: pointer; }
+.ccc-gift-tip { margin-top: 4px; font-size: 90%; color: #ffd0df; opacity: .9; }
+/* 0.76.0：避免滚动锚定把面板拽回顶部 */
+#ui-dialog, #ui-dialog-body, #ui-dialog-body.ccc-panel, .ccc-root, .ccc-side, .ccc-sideview { overflow-anchor: none; }
+
+/* 0.76.0：帖子里的男评论 */
+.ccc-find-comment-male { border-left: 2px solid rgba(127,183,217,.45); background: rgba(127,183,217,.04); padding-left: 8px; margin-left: -10px; }
+.ccc-find-gender { font-size: 10px; margin-right: 4px; }
+.ccc-find-gender.m { color: #9fd0ef; }
+.ccc-find-gender.f { color: #ff9fb8; }
+
+/* 0.76.0：原版手机里的 3C 图标（img 版本，避免 div 背景没有高度） */
+#ccc-phone-entry .phone-icon-img { width: 64px; height: 64px; border-radius: 14px; display: block; margin: 0 auto; }
+#ccc-phone-entry .phone-icon { cursor: pointer; }
+

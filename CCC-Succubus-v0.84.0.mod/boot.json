@@ -1,14 +1,14 @@
 {
-  "name": "CampusCockChase",
-  "version": "0.80.0",
+  "name": "CCC-Succubus",
+  "version": "0.84.0",
   "styleFileList": [
-    "css/ccc.css"
+    "css/succubus.css"
   ],
   "scriptFileList": [
-    "js/ccc.js"
+    "js/succ.js"
   ],
   "scriptFileList_inject_early": [
-    "js/ccc.js"
+    "js/succ.js"
   ],
   "tweeFileList": [],
   "imgFileList": [],
@@ -16,6 +16,10 @@
     {
       "modName": "ModLoader",
       "version": "^2.0.0"
+    },
+    {
+      "modName": "CCC-Core",
+      "version": "^0.1.0"
     }
   ]
 }

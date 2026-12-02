@@ -1,0 +1,21 @@
+{
+  "name": "CCC-Core",
+  "version": "0.1.0",
+  "styleFileList": [
+    "css/core.css"
+  ],
+  "scriptFileList": [
+    "js/core.js"
+  ],
+  "scriptFileList_inject_early": [
+    "js/core.js"
+  ],
+  "tweeFileList": [],
+  "imgFileList": [],
+  "dependenceInfo": [
+    {
+      "modName": "ModLoader",
+      "version": "^2.0.0"
+    }
+  ]
+}

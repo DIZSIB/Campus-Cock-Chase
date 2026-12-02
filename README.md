@@ -1,5 +1,5 @@
 # Campus Cock Chase（3C）
-
+AI生成代码及美术
 > 非官方同人 MOD，与《Course of Temptation》原作者、发行方、ModLoader 作者无关。
 > 本 MOD **不包含**游戏本体，也不包含游戏原始素材。
 

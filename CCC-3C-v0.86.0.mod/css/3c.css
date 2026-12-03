@@ -1,4 +1,4 @@
-/* CCC-3C v0.84.0 — 手机 app / 帖子 / 榜单 / 奖项（由 0.83.7 单体 ccc.css 拆出，不要手改） */
+/* CCC-3C v0.85.0 — 手机 app / 帖子 / 榜单 / 奖项（由 0.83.7 单体 ccc.css 拆出，不要手改） */
 /* ================= 提名页（0.27.0） ================= */
 .ccc-nom-top { display: flex; gap: 0.9em; align-items: flex-start; }
 .ccc-nom-avatar { width: 4.4em; height: 4.4em; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 1.8em; font-weight: 700; color: #fff; background: radial-gradient(circle at 35% 30%, #d77ba8, #7a2f57); box-shadow: inset 0 0 0 2px rgba(255,255,255,.18), 0 0 14px rgba(200,85,140,.3); }
@@ -174,6 +174,12 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
 .ccc-find-tier { width: 100%; text-align: left; font: inherit; font-size: 0.8em; padding: 0.5em 0.6em; margin-bottom: 0.3em; border-radius: 5px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); color: #e9c6d4; cursor: pointer; }
 .ccc-find-tier.on { border-color: rgba(255,127,191,.6); background: rgba(200,85,140,.16); }
 .ccc-find-tier span { float: right; color: #ff9fca; }
+.ccc-find-likegrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 0.35em 0; }
+.ccc-find-like { font: inherit; font-size: 0.78em; padding: 0.45em 0.25em; border-radius: 6px; text-align: center;
+  background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); color: #e9c6d4; cursor: pointer; }
+.ccc-find-like.on { border-color: rgba(245,197,107,.55); background: rgba(245,197,107,.12); color: #f5c56b; font-weight: 700; }
+.ccc-find-likegrid.extra .ccc-find-like { border-style: dashed; color: #c9c2c8; }
+.ccc-find-likegrid.extra .ccc-find-like.on { border-style: solid; color: #f5c56b; }
 .ccc-find-actions { display: flex; gap: 0.5em; justify-content: center; margin-top: 0.5em; }
 .ccc-find-back { margin-bottom: 0.5em; }
 .ccc-find-post .tt { font-size: 1em; color: #ffd6ea; margin: 0.1em 0 0.35em; font-weight: 700; }
@@ -350,6 +356,8 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
 .ccc20 .board-note{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:10px 12px;
   border-radius:13px;background:var(--surface);border:1px solid var(--line);font-size:10px;color:var(--text2);}
 .ccc20 .board-note b{color:var(--text);font-weight:650;}
+.ccc20 .board-rule{font:inherit;font-size:10px;font-weight:650;color:var(--text);background:none;border:0;padding:2px 0;cursor:pointer;}
+.ccc20 .board-rule:hover{color:var(--rose2);}
 
 .ccc20 .detail-nav{display:flex;align-items:center;gap:9px;padding:7px 0 10px;}
 .ccc20 .detail-nav .back{width:34px;height:34px;border-radius:50%;background:var(--surface2);border:1px solid var(--line);
@@ -431,6 +439,12 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
   font-size:11px;margin:5px 0;width:100%;text-align:left;cursor:pointer;}
 .ccc20 .ccc-find-tier span{float:right;color:var(--gold);}
 .ccc20 .ccc-find-tier.on{border-color:rgba(245,197,107,.4);background:rgba(245,197,107,.08);}
+.ccc20 .ccc-find-likegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:6px 0;}
+.ccc20 .ccc-find-like{background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:7px 4px;
+  color:var(--text);font-size:10.5px;text-align:center;cursor:pointer;}
+.ccc20 .ccc-find-like.on{border-color:rgba(245,197,107,.45);background:rgba(245,197,107,.08);color:var(--gold);font-weight:700;}
+.ccc20 .ccc-find-likegrid.extra .ccc-find-like{border-style:dashed;color:var(--text2);}
+.ccc20 .ccc-find-likegrid.extra .ccc-find-like.on{border-style:solid;color:var(--gold);}
 .ccc20 .ccc-find-actions{display:flex;gap:7px;margin-top:10px;}
 .ccc20 .ccc-find-feed{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
 .ccc20 .ccc-find-col{display:flex;flex-direction:column;gap:11px;}

@@ -1,14 +1,18 @@
 {
   "name": "CCC-Succubus",
-  "version": "0.84.0",
+  "version": "0.86.0",
   "styleFileList": [
     "css/succubus.css"
   ],
   "scriptFileList": [
-    "js/succ.js"
+    "js/succ.js",
+    "js/absorb-icons.js",
+    "js/stomach-icons.js"
   ],
   "scriptFileList_inject_early": [
-    "js/succ.js"
+    "js/succ.js",
+    "js/absorb-icons.js",
+    "js/stomach-icons.js"
   ],
   "tweeFileList": [],
   "imgFileList": [],
@@ -19,7 +23,7 @@
     },
     {
       "modName": "CCC-Core",
-      "version": "^0.1.0"
+      "version": "^0.1.1"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "CCC-3C",
-  "version": "0.84.0",
+  "version": "0.86.0",
   "styleFileList": [
     "css/3c.css"
   ],
@@ -19,7 +19,7 @@
     },
     {
       "modName": "CCC-Core",
-      "version": "^0.1.0"
+      "version": "^0.1.1"
     }
   ]
 }

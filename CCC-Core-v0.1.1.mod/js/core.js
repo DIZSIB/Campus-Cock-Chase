@@ -5,7 +5,7 @@
   if (window.CCC && window.CCC.core) return;
   var S = window.CCC = window.CCC || {};
   S.__loaded = true;
-  S.version = '0.84.0';
+  S.version = '0.85.0';
   S.loaded = S.loaded || {};
   S.loaded.core = true;
   S.debug = {};
@@ -81,7 +81,7 @@
       bagUpgrades: { taste: 0, nourish: 0, tag: 0 },
       cauldron: { unlocked: false, own: 0, semen: 0, female: [], semenPool: [], refine: null },
       /* 0.54.0：主角爱液槽（宫腔）/ 体表爱液 / 已学会 / 赋相装载 */
-      pcNectar: { cap: 12, cur: 4, lastRecoverHour: 0 },
+      pcNectar: { cap: 12, cur: 4, lastRecoverHour: 0, rateBonus: 0 },
       nectarBody: [],
       learned: { flavor: [], body: [], fx: [], semen: [] },
       loadout: { flavor: null, body: [], fx: [] },
@@ -114,12 +114,28 @@
 //__U8 ensureState__
   function ensureState() {
     var v = V();
-    /* 新版不迁移旧档：schema 不符直接重置。 */
+    var targetVersion = S.cccVersion || null;
+    /* schema 不符：旧结构无法安全解释，保留原来的硬重置。 */
     if (!v.ccc || v.ccc.schema !== SCHEMA) {
       v.ccc = freshState();
+      if (targetVersion) v.ccc.modVersion = targetVersion;
       return v.ccc;
     }
     var s = v.ccc;
+
+    /* 0.86：版号不同时清空 CCC 状态，但不动本体存档。
+     * 只改版号、不改 schema 的更新也会走这里，避免玩家必须开新档。
+     * 目标版本由 Succubus / 3C 包在加载末尾写入 S.cccVersion。 */
+    if (targetVersion && s.modVersion !== targetVersion) {
+      try {
+        console.warn('[CCC] mod version changed ' + (s.modVersion || '?') +
+          ' -> ' + targetVersion + '；CCC 状态已重置。');
+      } catch (e) { }
+      v.ccc = freshState();
+      v.ccc.modVersion = targetVersion;
+      return v.ccc;
+    }
+    if (targetVersion && s.modVersion == null) s.modVersion = targetVersion;
 
     if (s.version == null) s.version = 1;
     if (s.level == null) s.level = 0;
@@ -245,10 +261,12 @@
     if (s.cauldron.refine && !s.cauldron.refine.mode) s.cauldron.refine.mode = 'nectar';
 
     /* 主角爱液槽（宫腔） */
-    if (!s.pcNectar || typeof s.pcNectar !== 'object') s.pcNectar = { cap: 12, cur: 4, lastRecoverHour: 0 };
-    s.pcNectar.cap = Math.max(1, Number(s.pcNectar.cap) || 12);
+    if (!s.pcNectar || typeof s.pcNectar !== 'object') s.pcNectar = { cap: 12, cur: 4, lastRecoverHour: 0, rateBonus: 0, capBonus: 0 };
+    s.pcNectar.capBonus = Math.max(0, Number(s.pcNectar.capBonus) || 0);
+    s.pcNectar.cap = Math.max(1, pcNectarCap() + s.pcNectar.capBonus);
     s.pcNectar.cur = Math.max(0, Math.min(s.pcNectar.cap, Number(s.pcNectar.cur) || 0));
     s.pcNectar.lastRecoverHour = Number(s.pcNectar.lastRecoverHour) || 0;
+    s.pcNectar.rateBonus = Math.max(0, Number(s.pcNectar.rateBonus) || 0);
     if (s.pcNectar.acc == null) s.pcNectar.acc = 0;
 
     /* 体表爱液（mod 自建，原版没有） */
@@ -512,22 +530,14 @@
     return Math.max(5, Math.min(20, cap));
   }
 
-//__U24 semenRecOf__
-  function semenRecOf(p) {
-    var m = clamp01((p && p.muscle != null ? p.muscle : 500) / 1000);
-    return Math.round((0.4 + 1.2 * m) * 10) / 10;
-  }
-
 //__U25 recalcSemenProfile__
   function recalcSemenProfile(p) {
     if (!p || p.capSource) return p;
     var body = personBody(p.name);
     var cap = semenCapOf(body);
-    var rec = semenRecOf(body);
     var cur = Number(p.cur);
     if (!isFinite(cur)) cur = cap;
     p.cap = cap;
-    p.rec = rec;
     p.cur = Math.max(0, Math.min(cap, cur));
     p.base = {
       height: body.height, muscle: body.muscle, plumpness: body.plumpness,
@@ -547,7 +557,7 @@
     if (!(gender === 'male' || gender === 'man' || gender === 'transgender male' || Number(p['penis size']) > 0)) return null;
     var cap = semenCapOf(p);
     return {
-      name: name, cap: cap, cur: cap, rec: semenRecOf(p),
+      name: name, cap: cap, cur: cap,
       base: { height: p.height, muscle: p.muscle, plumpness: p.plumpness, penis: p['penis size'] },
       flavor: null, special: null, specials: [], genCount: 0, blank: true, bare: true,
       lastDay: V().gameday || 0, lastShot: 0, shots: 0, capSource: 'bare'
@@ -563,7 +573,7 @@
     return {
       name: name, kind: 'female',
       flavor: null, special: null, specials: [], genCount: 0, blank: true, bare: true,
-      cap: cap, cur: cap, rec: nectarRecOf(body), capSource: 'bare',
+      cap: cap, cur: cap, capSource: 'bare',
       stat: { tasted: 0, harvests: 0, ml: 0, best: 0 }, flows: 0, lastFlow: 0,
       lastDay: V().gameday || 0
     };
@@ -587,7 +597,6 @@
     if (!(gender === 'male' || gender === 'man' || gender === 'transgender male' || Number(p['penis size']) > 0)) return null;
 
     var cap = semenCapOf(p);
-    var recovery = semenRecOf(p);
     /* ===== 生成规则（0.17.0）：数量优先，类型/组合均匀，tag 均匀 =====
      * 0 个 25% / 1 个 45% / 2 个 25% / 3 个 5%。
      * 单：风味 / 体质 / 精液各 1/3。
@@ -634,7 +643,6 @@
       name: name,
       cap: cap,
       cur: cap,
-      rec: recovery,
       base: { height: p.height, muscle: p.muscle, plumpness: p.plumpness, penis: p['penis size'] },
       flavor: flavor,
       special: specials[0] || null,
@@ -662,18 +670,22 @@
     return semenCapOf(body);
   }
 
-//__U29 nectarRecOf__
-  function nectarRecOf(body) {
-    return semenRecOf(body);
+//__U28a pcNectarCap__
+  /* 主角宫腔上限：和女性 NPC 同一条式子，按身高 / 肌肉 / 丰腴算。
+   * 以后做上限成长时加 s.pcNectar.capBonus，不要改这里。 */
+  function pcNectarCap() {
+    var pc = null;
+    try { pc = setup.pc(); } catch (e) { pc = null; }
+    if (!pc || pc.height == null || pc.muscle == null || pc.plumpness == null) return 12;
+    return nectarCapOf(pc);
   }
 
 //__U30 refreshNectarProfile__
   function refreshNectarProfile(p) {
     if (!p) return p;
-    if (p.cap == null || p.rec == null) {
+    if (p.cap == null) {
       var body = personBody(p.name);
       p.cap = nectarCapOf(body);
-      p.rec = nectarRecOf(body);
       var cur = Number(p.cur);
       if (!isFinite(cur)) cur = p.cap;
       p.cur = Math.max(0, Math.min(p.cap, cur));
@@ -726,7 +738,6 @@
 
     var body = personBody(name);
     var cap = nectarCapOf(body);
-    var rec = nectarRecOf(body);
 
     s.npcNectar[name] = {
       name: name,
@@ -739,7 +750,6 @@
       /* 0.50.0：爱液槽。公式同精液，但没有采集入口 —— 槽只用于显示与按天恢复。 */
       cap: cap,
       cur: cap,
-      rec: rec,
       capSource: 'nectar-body',
       stat: { tasted: 0, harvests: 0, ml: 0, best: 0 },
       flows: 0,
@@ -1089,8 +1099,9 @@
 
   S.debug.nectarCap = nectarCapOf;
 
-  S.debug.nectarRec = nectarRecOf,
-    /* 调试：直接改某个女性 NPC 的爱液量（0.50.0 没有采集入口，用它验证空槽/半槽） */
+  S.debug.pcNectarCap = pcNectarCap;
+
+  /* 调试：直接改某个女性 NPC 的爱液量（0.50.0 没有采集入口，用它验证空槽/半槽） */
 
   S.debug.setNectar = function (name, ml) {
       var p = npcFemaleProfile(name);
@@ -1098,14 +1109,14 @@
       refreshNectarProfile(p);
       p.cur = Math.max(0, Math.min(p.cap, Number(ml) || 0));
       p.lastDay = V().gameday || 0;
-      return { cap: p.cap, cur: p.cur, rec: p.rec };
+      return { cap: p.cap, cur: p.cur };
     };
 
   S.debug.worldTick = function () { worldTick(); };
 
   /* Core 契约：拆包后自行补齐（单体里由 S.version 推出） */
   S.core.name = 'CCC-Core';
-  S.core.version = '0.1.0';
+  S.core.version = '0.1.1';
   S.core.schema = SCHEMA;
   S.core.deps = [];
   S.core.loaded = true;
@@ -1606,7 +1617,7 @@
     makeNote: makeNote,
     makeSpan: makeSpan,
     nectarCapOf: nectarCapOf,
-    nectarRecOf: nectarRecOf,
+    pcNectarCap: pcNectarCap,
     noteScrollAnchor: noteScrollAnchor,
     npcFemaleProfile: npcFemaleProfile,
     npcProfile: npcProfile,
@@ -1618,7 +1629,6 @@
     refreshSemenProfile: refreshSemenProfile,
     round1: round1,
     semenCapOf: semenCapOf,
-    semenRecOf: semenRecOf,
     sisterIsFemale: sisterIsFemale,
     strictGender: strictGender,
     timer: timer,

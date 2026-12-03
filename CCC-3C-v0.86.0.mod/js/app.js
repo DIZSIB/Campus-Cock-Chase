@@ -1,4 +1,4 @@
-/* CCC-3C v0.84.0 — auto-split from 0.83.7 by tools/_gen_split.js
+/* CCC-3C v0.85.0 — auto-split from 0.83.7 by tools/_gen_split.js
  * 3C app。依赖 CCC-Core；可选使用 CCC-Succubus。不要手改。 */
 (function () {
   'use strict';
@@ -1321,9 +1321,53 @@
         '取消提名资格或停止服务。</p>' +
         '<p><b>5. 申诉</b><br>如果你觉得处理有误，可以在 app 内向站长说明情况，站长会复核。</p>' +
         '<p><b>6. 隐藏条款</b><br>如果你看到了此条款，那么可以凭借此电话号码 ' +
-        '<a class="ccc-consent-link ccc-aup-phone" href="javascript:void(0)">114514198078979161</a>' +
+        '<a class="ccc-consent-link ccc-aup-phone" href="javascript:void(0)">114514789161</a>' +
         ' 领取一张 3C 黑卡：在 JT Ult 百货消费，首笔起 1 天内由 3C 结账' +
         '<span class="ccc-aup-hint">（点号码登记，黑卡次日寄到 Mail Center，每档一次）</span>。</p>'
+    },
+    help: {
+      title: '3C app 说明',
+      body: '<p><b>3C 是什么</b><br>3C 是学校里的匿名板：可以发帖找人、给别人留线索、看姐妹榜和兄弟榜。' +
+        '它不是学校官方，榜上的话只是同学说的，别当成定论。</p>' +
+        '<p><b>第一次打开</b><br>先看三份条款，勾选后进入。顶栏可以切匿名或用真名；' +
+        '只影响之后发的内容，之前发的不会改。匿名只是藏名字，不是不用负责。</p>' +
+        '<p><b>首页</b><br>上面是本周第一，中间是姐妹榜 / 兄弟榜入口，下面是最近帖子。' +
+        '点名字看人，点帖子看回帖；想发帖就点发帖。</p>' +
+        '<p><b>人物页的 3C 手记</b><br>点一个人进人物页，能看到他的 3C 认证、奖项和榜上称呼；' +
+        '也能在这里提名他 / 她、发现线索。3C 认证和奖项要装了魅魔才会显示。</p>' +
+        '<p><b>线索</b><br>一条线索就是：谁、什么特征、在哪、什么时候看到的。' +
+        '线索页分「正在寻找」「已找到」「回收站」，可以标记已找到或丢回收站。' +
+        '没有线索就发不了寻人贴。在人物页的「3C 手记」里点「发现线索」，会知道线索对应的人；' +
+        '刚发现的一段时间里会显示「已发现」，之后按钮消失。</p>' +
+        '<p><b>发帖</b><br>求屌是女生找男生，求逼是男生找女生，寻人是找一个具体的人。' +
+        '你能发求屌和寻人；求逼帖一般是男生那边发的。发求屌时，从 15 个特征里选你想要的，' +
+        '至少选 1 个，每选 1 个花 1000；如果装了魅魔，还能加风味、精液效果、体质，' +
+        '每个也是 1000，可以一起选，没有上限。选好后可以套 5 套现成模板，也可以自己写标题和正文。</p>' +
+        '<p><b>找不找得到人</b><br>求屌帖会按你选的所有特征去找人，额外加的风味 / 体质 / 效果也会一起看。' +
+        '找不到同时满足的人，帖子会发出去，但没人回，也不收钱；找到了就按选的数量收钱，' +
+        '回帖和线索都会围着这个人来。</p>' +
+        '<p><b>回帖</b><br>帖子发出去后，回帖会按游戏时间慢慢出现，最多 50 条，不会一次全冒出来。' +
+        '有的回帖只是赞同或不赞同，有的会带一条线索。别人的帖子，你只能看线索或点「不感兴趣」，拿不走；' +
+        '你自己发的帖子，回帖里的线索可以收下，收下后会进线索页。</p>' +
+        '<p><b>帖子什么时候清</b><br>每条帖子从发出去那一刻开始算，满 15 天自己消失；不是每月 15 号统一清。' +
+        '所以 14 号发的帖子，15 号还在，要满 15 天才会被清。清掉一条帖子时，只会带走它用过的线索，别的线索还在。' +
+        '打开 3C 或过时间时结算；不打开不会提前消失。</p>' +
+        '<p><b>系统也会发帖</b><br>3C 里的帖子不全是玩家发的，系统也会陆续放一些人的帖子：' +
+        '最多同时 24 条，一周最多 2 条，至少隔 6 小时，不会刷屏。</p>' +
+        '<p><b>榜单</b><br>姐妹榜排男生，兄弟榜排女生；每边最多 30 人，系统会陆续放人，最多 20 个，' +
+        '剩下的靠大家提名。每周可以提名一次（周一刷新）；榜满 30 人就不能再提名。' +
+        '提名时选加分点：你喜欢的特征每个 +100，最多选 3 个；风味、体质、爱液或精液效果、' +
+        '3C 认证、自己写一句理由，各 +10。</p>' +
+        '<p><b>名次和评价</b><br>名次按分数排：提名分加上榜后的好评、差评分，最低 -100。' +
+        '你可以给榜上的人写好评或差评，1–5 星；每周最多写 3 条，同一个人只能写一次，' +
+        '同一个人一周最多收 10 条评价。也可以给标签点红心应援，红心只是支持，不直接改分数。' +
+        '前 3 名、4–10 名、11–30 名有不同称呼：姐妹榜是正牌男、备胎男、舔狗男，' +
+        '兄弟榜是上桌女、陪跑女、公交车女。如果一个人的标签被改过，榜上会出现「存疑」和质疑。</p>' +
+        '<p><b>榜单什么时候清</b><br>每周一刷新本周的提名和评价额度，但不会整榜清空。' +
+        '游戏内每月 1 号：只留第一名，其余全清，第一名的评论、红心和存疑也清掉；' +
+        '留下来的第一名会挂上龟冠 / 花魁。' +
+        '每月 15 号：清掉最没人讨论的 15 个人；不超过 15 个人就不动。' +
+        '1 号和 15 号没打开榜单，之后第一次打开会补做。</p>'
     }
   };
 
@@ -1918,6 +1962,27 @@
     return pool.some(function (x) { return x.count >= 1; });
   }
 
+//__U70a pcAskTarget__
+  /* 主角求屌：在所有男 NPC 里找同时满足全部体征 + 额外分类的人。
+   * 找不到就返回 null（帖子照发，但没人回）。 */
+  function pcAskTarget(s, wants, extras) {
+    var pool = postRoster(s, 'male');
+    var cands = pool.filter(function (t) {
+      var traits = [];
+      try { traits = boardTraits(t.name) || []; } catch (e) { traits = []; }
+      if (!wants.every(function (k) { return traits.indexOf(k) >= 0; })) return false;
+      if (!extras || !extras.length) return true;
+      var p = null;
+      try { p = npcProfile(t.name); } catch (e) { p = null; }
+      if (!p) return false;
+      var cats = [];
+      if (p.flavor) cats.push('flavor');
+      getSpecials(p).forEach(function (st) { cats.push(st.type === 'semen' ? 'semen' : 'body'); });
+      return extras.every(function (c) { return cats.indexOf(c) >= 0; });
+    });
+    return cands.length ? postPick(cands) : null;
+  }
+
 //__U71 renderFindClues__
   function renderFindClues(root, s) {
     root.innerHTML = '';
@@ -1966,14 +2031,57 @@
     return (n < 10 ? '0' : '') + n;
   }
 
+//__U72b FIND_MONTHS_FALLBACK__
+  var FIND_MONTHS_FALLBACK = ['Meltember', 'Springril', 'Solune', 'Jaugust',
+    'Autumber', 'Gourdtober', 'Festember', 'Frostuary'];
+
+//__U72c findMonths__
+  function findMonths() {
+    try {
+      var m = setup.Time && setup.Time.months;
+      if (Array.isArray(m) && m.length) return m;
+    } catch (e) { }
+    return FIND_MONTHS_FALLBACK;
+  }
+
+//__U72d findMonthLength__
+  function findMonthLength() {
+    try {
+      var n = Number(setup.Time && setup.Time.month_length);
+      if (isFinite(n) && n > 0) return n;
+    } catch (e) { }
+    return 28;
+  }
+
+//__U72e findDateOf__
+  /* 绝对小时 → 游戏内日期。帖子只存 createdAt；用「当前日期 − 天数差」反推，
+   * 跨月 / 跨年都不会错（月长 28，8 个月一年）。 */
+  function findDateOf(at) {
+    var h = Number(at);
+    if (!isFinite(h)) return null;
+    var len = findMonthLength();
+    var months = findMonths();
+    var nowG = Number(V().gameday);
+    if (!isFinite(nowG)) nowG = 1;
+    var nowM = Number(V().month);
+    if (!isFinite(nowM)) nowM = 0;
+    var nowD = Number(V().day);
+    if (!isFinite(nowD) || nowD < 1) nowD = 1;
+    var abs = nowM * len + (nowD - 1) - (nowG - Math.floor(h / 24));
+    var mi = Math.floor(abs / len);
+    var day = abs - mi * len + 1;
+    var idx = ((mi % months.length) + months.length) % months.length;
+    return { month: months[idx], day: day };
+  }
+
 //__U73 findClockText__
   function findClockText(at) {
     var h = Number(at);
     if (!isFinite(h)) return '时间未知';
-    var day = Math.floor(h / 24);
     var hour = Math.floor(h % 24);
     var min = Math.floor((h - Math.floor(h)) * 60);
-    return '第' + day + '天 ' + findPad2(hour) + ':' + findPad2(min);
+    var d = findDateOf(at);
+    return (d ? d.month + ' ' + d.day + ' 日 ' : '') + findPad2(hour) + ':' + findPad2(min);
   }
 
 //__U74 findShortClock__
@@ -2083,7 +2191,7 @@
       var label = findPostTypeLabel(p);
       var seek = p.type === '寻人';
       var anon = p.authorGender === 'male' ? '匿名兄弟' : '匿名姐妹';
-      var author = p.anonymous ? anon : (p.player ? '你' : (p.author || '你'));
+      var author = p.anonymous ? anon : (p.player ? '你' : displayPersonName(p.author || '你'));
       var avatarName = p.player ? 'PC' : author;
       var awards = findAwardChips(p.player ? 'PC' : p.author, p.player, p.anonymous);
       var gb = p.authorGender === 'male' ? '<span class="ccc-find-gender m">♂</span>'
@@ -2143,7 +2251,7 @@
       if (root.parentNode) root.parentNode.appendChild(fab);
       fab.onclick = function () {
         S._findCompose = true;
-        S._findDraft = { type: '', tier: 0, clueId: null, title: '', body: '' };
+        S._findDraft = { type: '', tier: 0, clueId: null, title: '', body: '', wantTags: [], extraCats: [] };
         renderFindHome(root, s);
       };
     }
@@ -2151,7 +2259,7 @@
 
 //__U83 renderFindCompose__
   function renderFindCompose(root, s) {
-    var d = S._findDraft || { type: '', tier: 0, clueId: null, title: '', body: '' };
+    var d = S._findDraft || { type: '', tier: 0, clueId: null, title: '', body: '', wantTags: [], extraCats: [] };
     var h = '<div class="page-head"><div class="eyebrow">Post</div><div class="h1">发帖</div>' +
       '<div class="sub">寻人用线索换信息，求屌花金钱等线索</div></div>' +
       '<div class="ccc-find-compose"><div class="ccc-find-title">发帖</div>' +
@@ -2177,17 +2285,33 @@
           h += '<div class="ccc-find-note" style="color:#e08a8a">没有可用的线索：先去「线索」页确认或发现一条线索，再来发寻人贴。</div>';
         }
       } else {
-        h += '<div class="ccc-find-note">重金求屌：花金钱，等姐妹回线索。</div>';
-        [1, 2, 3, 4].forEach(function (tier) {
-          var cost = findTierCost(tier);
-          h += '<button class="ccc-find-tier' + (d.tier === tier ? ' on' : '') + '" data-tier="' + tier + '">' +
-            '档 ' + tier + '<span>¥' + cost + '</span></button>';
-        });
-        if (d.tier && !findHasTarget(s, d.tier)) {
-          h += '<div class="ccc-find-note" style="color:#e08a8a">当前没有符合条件的人：发出去也不会有线索，且不收费。</div>';
+        var wants = d.wantTags || [];
+        var extras = d.extraCats || [];
+        h += '<div class="ccc-find-note">重金求屌：选你想要的体征（至少 1 个，每个 +¥1000）。</div>';
+        h += '<div class="ccc-find-likegrid">' + BOARD_KEYS.map(function (k) {
+          return '<button class="ccc-find-like' + (wants.indexOf(k) >= 0 ? ' on' : '') +
+            '" data-like="' + escHtml(k) + '">' + escHtml(turnonLabel(k)) + '</button>';
+        }).join('') + '</div>';
+        if (S.loaded && S.loaded.succ) {
+          h += '<div class="ccc-find-note">额外偏好（魅魔，可选，每个 +¥1000，可与上面同时选）：</div>';
+          h += '<div class="ccc-find-likegrid extra">' +
+            [['flavor', '风味'], ['semen', '精液效果'], ['body', '体质']].map(function (x) {
+              return '<button class="ccc-find-like' + (extras.indexOf(x[0]) >= 0 ? ' on' : '') +
+                '" data-extra="' + x[0] + '">' + x[1] + '</button>';
+            }).join('') + '</div>';
         }
+        var total = wants.length + extras.length;
+        h += '<div class="ccc-find-note">已选 ' + total + ' 项 · 合计 <b style="color:#f5c56b">¥' +
+          (total * 1000) + '</b></div>';
+        h += '<div class="ccc-find-note">主角模板（超色情，填好还能改）：</div>' +
+          '<div class="ccc-find-picks">' + PC_ASK_COPY.map(function (t, i) {
+            return '<button class="ccc-find-pick" data-pctpl="' + i + '">模板 ' + (i + 1) +
+              '<br><span>' + escHtml(t.title) + '</span></button>';
+          }).join('') + '</div>';
       }
-      h += '<div class="ccc-find-actions"><button class="ccc-btn" id="findPublish">发帖</button>' +
+      var canPub = d.type !== '求屌' || ((d.wantTags || []).length > 0);
+      h += '<div class="ccc-find-actions"><button class="ccc-btn" id="findPublish"' +
+        (canPub ? '' : ' disabled') + '>发帖</button>' +
         '<button class="ccc-btn" id="findCancel">取消</button></div>';
     }
     h += '</div>';
@@ -2195,6 +2319,8 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-type]'), function (b) {
       b.onclick = function () {
         d.type = b.getAttribute('data-type');
+        d.wantTags = [];
+        d.extraCats = [];
         d.title = d.type === '寻人' ? '找人：有眼熟的姐妹吗' : '求屌：推荐一个也行';
         d.body = d.type === '寻人'
           ? '特征：…\n见过的姐妹回我一下，谢了。'
@@ -2208,6 +2334,39 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-tier]'), function (b) {
       b.onclick = function () { d.tier = Number(b.getAttribute('data-tier')); S._findDraft = d; renderFindCompose(root, s); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-like]'), function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-like');
+        var arr = d.wantTags || (d.wantTags = []);
+        var i = arr.indexOf(k);
+        if (i >= 0) arr.splice(i, 1); else arr.push(k);
+        S._findDraft = d;
+        renderFindCompose(root, s);
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-extra]'), function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-extra');
+        var arr = d.extraCats || (d.extraCats = []);
+        var i = arr.indexOf(k);
+        if (i >= 0) arr.splice(i, 1); else arr.push(k);
+        S._findDraft = d;
+        renderFindCompose(root, s);
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-pctpl]'), function (b) {
+      b.onclick = function () {
+        var t = PC_ASK_COPY[Number(b.getAttribute('data-pctpl'))];
+        if (!t) return;
+        var keys = (d.wantTags || []).slice();
+        if (!keys.length) { try { log('先选至少一个体征再用模板。'); } catch (e) { } return; }
+        var traits = joinTraits(keys.map(turnonLabel));
+        d.title = String(t.title).replace(/\{traits\}/g, traits);
+        d.body = String(t.body).replace(/\{traits\}/g, traits);
+        S._findDraft = d;
+        renderFindCompose(root, s);
+      };
     });
     var ti = root.querySelector('#findTitle');
     if (ti) ti.oninput = function () { d.title = ti.value; };
@@ -2318,6 +2477,556 @@
     ]
   }
 };
+
+//__U91 ASK_POST_COPY__
+  /* 求屌 / 求逼的标题 / 正文：10 个人格核心 × 2 套 = 20 套；主角 5 套。
+   * 文案由 ASK-COPY-MAP-v2-polished.xlsx 回填。 */
+  var ASK_POST_COPY =   {
+    "female": {
+      "闷骚": [
+        {
+          "title": "想认识一个{traits}的男生",
+          "body": "不太会发这种帖，有点忐忑。有没有{traits}的男生愿意认识一下？先聊聊就好。"
+        },
+        {
+          "title": "这条帖子，{traits}的男生会看吗",
+          "body": "犹豫了好几天才发。想找一个{traits}的男生，先聊两句，觉得合适再说。"
+        }
+      ],
+      "张扬": [
+        {
+          "title": "要找个{traits}的男生，明说",
+          "body": "我不爱拐弯。要找{traits}的男生，开销我来，聊得来就约。"
+        },
+        {
+          "title": "{traits}的男生，别躲了",
+          "body": "就找{traits}的男生，条件摆这儿，敢来的私我，费用我包。"
+        }
+      ],
+      "花痴": [
+        {
+          "title": "好想认识{traits}的男生啊",
+          "body": "最近疯狂被{traits}的男生戳到。想见一见，聊得来就成，我请客。"
+        },
+        {
+          "title": "{traits}的男生，看我一眼",
+          "body": "{traits}的男生真的让人走不动道。能不能给我一个认识的机会？我出钱。"
+        }
+      ],
+      "毒舌": [
+        {
+          "title": "找个{traits}的男生，要求不高吧",
+          "body": "要求就一条：{traits}。照片别修太狠，合不合适见一面再说，我出钱。"
+        },
+        {
+          "title": "{traits}的男生，敢约吗",
+          "body": "{traits}的男生一抓一大把，敢真来的没几个。我掏钱，你出时间，别端着。"
+        }
+      ],
+      "交际花": [
+        {
+          "title": "帮我找个{traits}的男生",
+          "body": "我这边想认识一个{traits}的男生，圈里有合适的多帮我推一推。成了我请客。"
+        },
+        {
+          "title": "{traits}的男生，我这还差一位",
+          "body": "最近想找个{traits}的男生一起热闹热闹，我认识的人不少，聊得来就约，开销我来。"
+        }
+      ]
+    },
+    "male": {
+      "闷骚": [
+        {
+          "title": "有没有{traits}的女生愿意认识下",
+          "body": "不太会说话，发这个有点不好意思。想找个{traits}的女生，地方你挑，不成也没关系。"
+        },
+        {
+          "title": "{traits}的女生，愿意先聊聊吗",
+          "body": "第一次发这种帖。想找一位{traits}的女生，先聊两句，觉得行再见。"
+        }
+      ],
+      "直球": [
+        {
+          "title": "直说，找个{traits}的女生",
+          "body": "不绕弯子。找{traits}的女生，时间地点你定，费用我包。"
+        },
+        {
+          "title": "{traits}的女生，来",
+          "body": "只要{traits}。我出钱，你出人，合适就见面，别磨叽。"
+        }
+      ],
+      "舔狗": [
+        {
+          "title": "想认识{traits}的女生，给个机会",
+          "body": "姐姐要是有{traits}，能不能赏脸聊聊。什么都好商量，我只想认识一下。"
+        },
+        {
+          "title": "{traits}的女生，抬眼看下我",
+          "body": "我知道自己条件一般，但还是想找个{traits}的女生。见一面就够，费用我包。"
+        }
+      ],
+      "毒舌": [
+        {
+          "title": "{traits}的女生，别糊弄我",
+          "body": "就要{traits}。别拿修过的照片来，见面再说，我掏钱。"
+        },
+        {
+          "title": "{traits}的女生，敢接吗",
+          "body": "有{traits}的女生是不缺，敢露脸的少。见面定，费用我包，别摆谱。"
+        }
+      ],
+      "海王": [
+        {
+          "title": "行情我懂，要{traits}的女生",
+          "body": "想认识个{traits}的女生。合眼缘最重要，费用好说，聊得来就约。"
+        },
+        {
+          "title": "{traits}的女生，一起出来玩",
+          "body": "见过的类型不少，想找个{traits}的女生一起玩，合适就见，费用我包。"
+        }
+      ]
+    }
+  };
+
+//__U91a PC_ASK_COPY__
+  /* 主角自己的求屌帖：5 套「超色情」模板，带 {traits}。 */
+  var PC_ASK_COPY =   [
+    {
+      "title": "今晚就想要个{traits}的",
+      "body": "不装了，就是馋。{traits}的男生，今晚能来的私我，费用我包，别的少问。"
+    },
+    {
+      "title": "高价求个{traits}的",
+      "body": "我出钱，你出力。{traits}的优先，干净、听话、能干的来，别的见面再聊。"
+    },
+    {
+      "title": "身子空落落的，找{traits}的",
+      "body": "最近浑身都馋，想找个{traits}的男生解解渴。钱不是问题，看对眼就约，别发照片。"
+    },
+    {
+      "title": "有偿，要{traits}的",
+      "body": "条件不多：{traits}，硬、持久、干净。我掏钱，地方你定，来了别废话。"
+    },
+    {
+      "title": "馋{traits}的馋得要命",
+      "body": "今晚就馋这一口。{traits}的男生能来的私我，我出钱，麻利点。"
+    }
+  ];
+
+//__U91b ASK_COMMENT_COPY__
+  /* 求屌 / 求逼评论：eval（发帖人同性）/ apply（被找方）；
+   * 每格赞同 2 / 不赞同 2 / 附件 2；另外 3 条附件在 ASK_ATTACH_EXTRA。 */
+  var ASK_COMMENT_COPY =   {
+    "eval": {
+      "female": {
+        "闷骚": {
+          "agree": [
+            "……{like}这个，我看还行。",
+            "{like}的话，我也没意见。"
+          ],
+          "disagree": [
+            "……{like}，会不会有点挑。",
+            "{like}这种，我先不表态。"
+          ],
+          "attach": [
+            "……我认识个{like}的，回头替你问一嘴。",
+            "{like}的话，我这儿好像有人选。"
+          ]
+        },
+        "张扬": {
+          "agree": [
+            "{like}？这要求我认。",
+            "就要{like}，我没意见。"
+          ],
+          "disagree": [
+            "{like}还挑？上哪儿找去。",
+            "{like}这种要求，先摸摸行情。"
+          ],
+          "attach": [
+            "我认识{like}的，回头推你。",
+            "{like}？我这儿有人，单独发你。"
+          ]
+        },
+        "花痴": {
+          "agree": [
+            "{like}！这个我能作证，真不错。",
+            "说到{like}，我第一个举手。"
+          ],
+          "disagree": [
+            "{like}……这个会不会太难了。",
+            "{like}我有点心里没底。"
+          ],
+          "attach": [
+            "{like}！我认识一个，特别对路！",
+            "我这儿有个{like}的，你要不要？"
+          ]
+        },
+        "毒舌": {
+          "agree": [
+            "{like}还行，算个正经要求。",
+            "{like}这条，我不挑。"
+          ],
+          "disagree": [
+            "{like}？先看看自己配不配提。",
+            "{like}这种要求，去梦里找更快。"
+          ],
+          "attach": [
+            "我还真认识个{like}的，别抱太大希望。",
+            "我这儿有个{like}的，爱见不见。"
+          ]
+        },
+        "交际花": {
+          "agree": [
+            "{like}我这边风评挺不错的。",
+            "{like}这个要求，圈里挺抢手。"
+          ],
+          "disagree": [
+            "{like}？我这边没几个够格的。",
+            "{like}这条件，劝你降一点。"
+          ],
+          "attach": [
+            "{like}的我有人，回头给你牵个线。",
+            "我这儿有个{like}的，等我问问。"
+          ]
+        }
+      },
+      "male": {
+        "闷骚": {
+          "agree": [
+            "……{like}这要求，我觉着可以。",
+            "{like}这点，是挺加分的。"
+          ],
+          "disagree": [
+            "……{like}，会不会太挑了点。",
+            "{like}我倒没太当回事。"
+          ],
+          "attach": [
+            "……{like}的，我认识一位，帮你问问。",
+            "{like}的话，好像有个人选，我去打听。"
+          ]
+        },
+        "直球": {
+          "agree": [
+            "{like}？行，这个我认。",
+            "就得{like}，没别的说的。"
+          ],
+          "disagree": [
+            "{like}还挑三拣四，不好找。",
+            "{like}这条件，先问问市价。"
+          ],
+          "attach": [
+            "{like}的我有，直接推给你。",
+            "{like}？我这边就有。"
+          ]
+        },
+        "舔狗": {
+          "agree": [
+            "{like}挺好，这要求一点都不过。",
+            "{like}的话，完全合理，我懂。"
+          ],
+          "disagree": [
+            "{like}……我怕是配不上。",
+            "{like}这要求，我心里打鼓。"
+          ],
+          "attach": [
+            "{like}的姐姐，我认识一位，帮你去问。",
+            "我这边有位{like}的，你要不看看？"
+          ]
+        },
+        "毒舌": {
+          "agree": [
+            "{like}还算个正经条件，行。",
+            "{like}这条，我没意见。"
+          ],
+          "disagree": [
+            "{like}？先照照镜子再说。",
+            "{like}这种，梦里想想得了。"
+          ],
+          "attach": [
+            "{like}的，我还真认识，别指望太多。",
+            "我这边有个{like}的，敢见吗？"
+          ]
+        },
+        "海王": {
+          "agree": [
+            "{like}这要求，行情还挺好。",
+            "{like}这条，我也点头。"
+          ],
+          "disagree": [
+            "{like}？我认识的人里没几个达标。",
+            "{like}这条件，听我句，实际点。"
+          ],
+          "attach": [
+            "{like}的我有货，回头给你牵个线。",
+            "我这边有个{like}的，待会帮你问。"
+          ]
+        }
+      }
+    },
+    "apply": {
+      "male": {
+        "闷骚": {
+          "agree": [
+            "……{like}的话，我差不多算。",
+            "{like}这条，我估摸能对上。"
+          ],
+          "disagree": [
+            "……{like}，我可能差点。",
+            "{like}这种，我不太敢报。"
+          ],
+          "attach": [
+            "……{like}的话，我把自己资料附上了。",
+            "{like}我算一个，附件你看看。"
+          ]
+        },
+        "直球": {
+          "agree": [
+            "{like}？我符合，约。",
+            "{like}这条我中了，见不见？"
+          ],
+          "disagree": [
+            "{like}？我不够，撤。",
+            "{like}这要求，我报不了。"
+          ],
+          "attach": [
+            "我符合{like}，附件是我。",
+            "我就是{like}的，看附件。"
+          ]
+        },
+        "舔狗": {
+          "agree": [
+            "{like}的话，姐姐看看我。",
+            "我可能不够{like}，但想试试。"
+          ],
+          "disagree": [
+            "{like}……我配不上，帮你顶一下。",
+            "{like}这种，我不敢报名。"
+          ],
+          "attach": [
+            "姐姐，我{like}虽然一般，附件给你。",
+            "{like}我差点，但附件先放这儿。"
+          ]
+        },
+        "毒舌": {
+          "agree": [
+            "{like}？我勉强算一个。",
+            "{like}这条，我够得上。"
+          ],
+          "disagree": [
+            "{like}？那我不奉陪。",
+            "{like}这要求，我也挑人。"
+          ],
+          "attach": [
+            "{like}我算，附件自己看。",
+            "我就{like}，爱要不要。"
+          ]
+        },
+        "海王": {
+          "agree": [
+            "{like}？我这方面没问题。",
+            "{like}我符合，聊聊。"
+          ],
+          "disagree": [
+            "{like}？那你慢慢找。",
+            "{like}这条件，我不缺。"
+          ],
+          "attach": [
+            "{like}我算一个，附件给你。",
+            "我{like}，附件里见。"
+          ]
+        }
+      },
+      "female": {
+        "闷骚": {
+          "agree": [
+            "……{like}的话，我应该算一个。",
+            "{like}这条，我差不多沾边。"
+          ],
+          "disagree": [
+            "……{like}，我还差一点点。",
+            "{like}这种，我不敢打包票。"
+          ],
+          "attach": [
+            "……{like}的话，附件放的是我。",
+            "{like}我算一个，你瞅瞅。"
+          ]
+        },
+        "张扬": {
+          "agree": [
+            "{like}？我就是，放马过来。",
+            "{like}这条我全中，约呗。"
+          ],
+          "disagree": [
+            "{like}？我还差着，不凑热闹。",
+            "{like}这要求，我不接这茬。"
+          ],
+          "attach": [
+            "{like}我全符合，图在附件。",
+            "我本人就是{like}，附件见。"
+          ]
+        },
+        "花痴": {
+          "agree": [
+            "{like}！我可以的！",
+            "{like}的话，我第一个报名。"
+          ],
+          "disagree": [
+            "{like}……我有点不敢。",
+            "{like}这种，我有点打怵。"
+          ],
+          "attach": [
+            "{like}！附件是我，看看呗。",
+            "我就{like}的，附件拿去。"
+          ]
+        },
+        "毒舌": {
+          "agree": [
+            "{like}？我勉强沾个边。",
+            "{like}这条，我刚好过线。"
+          ],
+          "disagree": [
+            "{like}？那你另请高明吧。",
+            "{like}这要求，我也得挑挑。"
+          ],
+          "attach": [
+            "{like}我算一个，附件自己看。",
+            "我就{like}了，爱看不看。"
+          ]
+        },
+        "交际花": {
+          "agree": [
+            "{like}？我这边没差。",
+            "{like}我符合，可以聊。"
+          ],
+          "disagree": [
+            "{like}？那你慢慢挑吧。",
+            "{like}这条件，我还不缺人。"
+          ],
+          "attach": [
+            "{like}我算一个，图在附件。",
+            "我{like}，附件见。"
+          ]
+        }
+      }
+    }
+  };
+
+//__U91c ASK_ATTACH_EXTRA__
+  /* 附件评论补足到每格 5 条。 */
+  var ASK_ATTACH_EXTRA =   {
+    "eval": {
+      "female": {
+        "闷骚": [
+          "……我手头有个{like}的，改天推给你。",
+          "{like}这个，我这边有人，你先别急。",
+          "……我这儿记了个{like}的，回头翻翻。"
+        ],
+        "张扬": [
+          "{like}的我有，直接甩给你。",
+          "要{like}是吧，我认识人，等我信。",
+          "{like}？我手上有现成的，别催。"
+        ],
+        "花痴": [
+          "{like}！我手上有一个，等我推你！",
+          "有{like}的！我这儿有线索，单独发你。",
+          "{like}的话，我朋友认识一个，我去问问。"
+        ],
+        "毒舌": [
+          "{like}的？我手上有一个，不包满意。",
+          "有个{like}的，见不见你定。",
+          "{like}这种，我还真能给你找一个。"
+        ],
+        "交际花": [
+          "{like}的我这边记了名，等我翻翻。",
+          "我认识{like}的，回头介绍给你。",
+          "{like}？圈里有个人，我去打听打听。"
+        ]
+      },
+      "male": {
+        "闷骚": [
+          "……认识一个{like}的，回头跟你细说。",
+          "……手头有个{like}的，你先别催。",
+          "……印象里有个{like}的，我翻翻通讯录。"
+        ],
+        "直球": [
+          "正好认识个{like}的，拉给你。",
+          "要{like}是吧，我认识，等我信。",
+          "{like}？现成的有，别急。"
+        ],
+        "舔狗": [
+          "我认识一位{like}的姐姐，我去打听。",
+          "有{like}的！我这边有条线索。",
+          "{like}的话，我朋友正好认识。"
+        ],
+        "毒舌": [
+          "{like}的？倒有一个，别高兴太早。",
+          "我这有个{like}的，见不见你定。",
+          "{like}这种，我真能翻出来一个。"
+        ],
+        "海王": [
+          "{like}的我这有名单，等我翻翻。",
+          "我认识{like}的，回头搭个线。",
+          "{like}？圈子里有个，我去问问。"
+        ]
+      }
+    },
+    "apply": {
+      "male": {
+        "闷骚": [
+          "……{like}的话，我的资料在附件里。",
+          "{like}我勉强算，附件里放了。",
+          "……{like}这条，我附上自己。"
+        ],
+        "直球": [
+          "附件拿去，{like}我符合。",
+          "我确实{like}，附件自己看。",
+          "{like}？附件里是我。"
+        ],
+        "舔狗": [
+          "姐姐，附件给你，我{like}就那样。",
+          "我{like}不太够，也厚着脸把附件放了。",
+          "我可能不够{like}，附件你瞅一眼。"
+        ],
+        "毒舌": [
+          "{like}这条，我够得着，附件放那了。",
+          "我反正是{like}，你要不要随你。",
+          "{like}这条，附件里见。"
+        ],
+        "海王": [
+          "我{like}算拿得出手的，附件里有。",
+          "{like}这条，我挺有数，附件自己看。",
+          "{like}？附件里有我。"
+        ]
+      },
+      "female": {
+        "闷骚": [
+          "……{like}这条，我把自己附上了。",
+          "{like}的话，我传了张自己的。",
+          "……{like}的，我也算，图在附件。"
+        ],
+        "张扬": [
+          "{like}这条我够了，附件自己看。",
+          "要{like}就找我，图附上了。",
+          "{like}？附件那个就是我。"
+        ],
+        "花痴": [
+          "{like}！图是我，别错过。",
+          "我刚好{like}，附件里有。",
+          "{like}的话，附件里藏着我！"
+        ],
+        "毒舌": [
+          "{like}我够格，图在附件。",
+          "我这人就是{like}，随你。",
+          "{like}这条，附件里见真章。"
+        ],
+        "交际花": [
+          "{like}的话，我附上自己了。",
+          "我正好{like}，附件有图。",
+          "{like}？附件里那个是我。"
+        ]
+      }
+    }
+  };
 
 //__U92 postReplyTodoTable__
   var POST_REPLY_TODO_FEMALE = {
@@ -4283,6 +4992,172 @@
     };
   }
 
+//__U97a joinTraits__
+  function joinTraits(labels) {
+    labels = (labels || []).filter(Boolean);
+    if (!labels.length) return '';
+    if (labels.length === 1) return labels[0];
+    if (labels.length === 2) return labels[0] + '和' + labels[1];
+    return labels.slice(0, -1).join('、') + '和' + labels[labels.length - 1];
+  }
+
+//__U97b pickAskTraits__
+  /* 从发帖人的「喜欢」里抽 1–3 个：
+   * 100% 至少 1 个；50% 会到 2 个（含 3 个）；25% 会到 3 个。
+   * 也就是 1 个 50% / 2 个 25% / 3 个 25%；likes 不足 3 个时按可用数量封顶。 */
+  function pickAskTraits(author, targetGender) {
+    var pool = ((author && author.likes) || []).filter(Boolean).slice();
+    if (!pool.length) {
+      pool = (targetGender === 'female' ? BROTHER_KEYS : BOARD_KEYS).slice();
+    }
+    var max = Math.min(3, pool.length);
+    var r = Math.random();
+    var n = 1;
+    if (max >= 3) n = r < 0.25 ? 3 : (r < 0.5 ? 2 : 1);
+    else if (max === 2) n = r < 0.5 ? 2 : 1;
+    return pickN(pool, n);
+  }
+
+//__U97b2 pcAskTraits__
+  /* 主角的好恶来自原版 $pcturnons；只取 15 个体征里属于「找男生」的那些。 */
+  function pcAskTraits() {
+    var pool = [];
+    try {
+      (V().pcturnons || []).forEach(function (t) {
+        var k = t && (t.name || t);
+        if (typeof k === 'string' && BOARD_KEYS.indexOf(k) >= 0 && pool.indexOf(k) < 0) pool.push(k);
+      });
+    } catch (e) { }
+    if (!pool.length) pool = BOARD_KEYS.slice();
+    var max = Math.min(3, pool.length);
+    var r = Math.random();
+    var n = 1;
+    if (max >= 3) n = r < 0.25 ? 3 : (r < 0.5 ? 2 : 1);
+    else if (max === 2) n = r < 0.5 ? 2 : 1;
+    return pickN(pool, n);
+  }
+
+//__U97c askPostTemplate__
+  function askPostTemplate(gender, persona, variant) {
+    var lib = ASK_POST_COPY[gender] || {};
+    var set = lib[persona] || lib['闷骚'] || [];
+    return set[variant] || set[0] || null;
+  }
+
+//__U97d askAnonName__
+  function askAnonName(name) {
+    try { return setup.people.anonymous_name(name, { cap: true }) || name; } catch (e) { return name; }
+  }
+
+//__U97e askCommentPerson__
+  function askCommentPerson(s, gender, exclude) {
+    var pool = postRoster(s, gender).filter(function (x) { return x.name !== exclude; });
+    return postPick(pool);
+  }
+
+//__U97f askCommentLine__
+  function askCommentLine(side, gender, persona, cat) {
+    var lib = ASK_COMMENT_COPY[side] && ASK_COMMENT_COPY[side][gender];
+    var set = lib && (lib[persona] || lib['闷骚']);
+    var lines = (set && set[cat]) || [];
+    if (cat === 'attach') {
+      var exLib = ASK_ATTACH_EXTRA[side] && ASK_ATTACH_EXTRA[side][gender];
+      var ex = exLib && (exLib[persona] || exLib['闷骚']);
+      if (ex && ex.length) lines = lines.concat(ex);
+    }
+    if (!lines.length) return '';
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+
+//__U97g askAttachmentFor__
+  function askAttachmentFor(s, post, side, person, likeKey, likeLabel) {
+    var targetName = '';
+    if (post.player && post.targetName) {
+      /* 主角帖：线索必须指向帖子里筛出来的匹配对象（不分哪一边说话）。 */
+      targetName = post.targetName;
+    } else if (side === 'apply') {
+      targetName = person.name;
+    } else {
+      var tg = post.targetGender;
+      var pool = postRoster(s, tg).filter(function (t) { return t.name !== post.author; });
+      var match = pool.filter(function (t) {
+        var tr = [];
+        try { tr = (tg === 'male' ? boardTraits(t.name) : brotherTraits(t.name)) || []; } catch (e) { tr = []; }
+        return tr.indexOf(likeKey) >= 0;
+      });
+      var pick = postPick(match.length ? match : pool);
+      if (!pick) return null;
+      targetName = pick.name;
+    }
+    return {
+      npcId: targetName,
+      label: askAnonName(targetName),
+      date: findNow(),
+      place: (findNpcPlace(targetName) || findPlaceOf(targetName) || '那边'),
+      tags: likeLabel,
+      status: 'searching',
+      claimable: !!post.player
+    };
+  }
+
+//__U97h buildAskCommentItem__
+  function buildAskCommentItem(s, post, author, side, cat, likeKey, likeLabel, withAttach) {
+    var gender = side === 'eval' ? post.authorGender : post.targetGender;
+    var person = askCommentPerson(s, gender, author.name);
+    if (!person) return null;
+    var persona = person.persona || (gender === 'male' ? '直球' : '张扬');
+    var line = askCommentLine(side, gender, persona, cat);
+    if (!line) return null;
+    var c = {
+      who: person.name, gender: gender === 'male' ? 'male' : 'female',
+      persona: persona, anonymous: Math.random() < 0.45,
+      text: line.replace(/\{like\}/g, likeLabel)
+    };
+    if (withAttach) {
+      var at = askAttachmentFor(s, post, side, person, likeKey, likeLabel);
+      if (at) c.attach = at;
+    }
+    return { delay: 4 + Math.random() * 68, c: c };
+  }
+
+//__U97i buildAskComments__
+  function buildAskComments(s, post, author) {
+    if (post && post.noMatch) return [];
+    var wants = (post.wantTags || []).filter(Boolean);
+    if (!wants.length) return [];
+    var items = [];
+    wants.forEach(function (key, idx) {
+      var label = turnonLabel(key);
+      var agreeSide = idx % 2 === 0 ? 'eval' : 'apply';
+      var disagreeSide = agreeSide === 'eval' ? 'apply' : 'eval';
+      var a = buildAskCommentItem(s, post, author, agreeSide, 'agree', key, label, false);
+      if (a) items.push(a);
+      var d = buildAskCommentItem(s, post, author, disagreeSide, 'disagree', key, label, false);
+      if (d) items.push(d);
+    });
+    /* 每个帖子额外一条带附件的评论；NPC 之间的附件主角只能看，不能领。 */
+    var key = wants[Math.floor(Math.random() * wants.length)];
+    var side = Math.random() < 0.5 ? 'eval' : 'apply';
+    var at = buildAskCommentItem(s, post, author, side, 'attach', key, turnonLabel(key), true);
+    if (at) items.push(at);
+    return items;
+  }
+
+//__U97j addAskComment__
+  function addAskComment(s, p) {
+    if (p && p.noMatch) return false;
+    var wants = (p.wantTags || []).filter(Boolean);
+    if (!wants.length) return false;
+    var key = wants[Math.floor(Math.random() * wants.length)];
+    var cat = Math.random() < 0.5 ? 'agree' : 'disagree';
+    var side = Math.random() < 0.5 ? 'eval' : 'apply';
+    var item = buildAskCommentItem(s, p, { name: p.author }, side, cat, key, turnonLabel(key), false);
+    if (!item || !item.c || !item.c.text) return false;
+    item.c.at = gameHours();
+    p.comments.push(item.c);
+    return true;
+  }
+
 //__U98 POST_LINES__
   var POST_LINES = {
     ask: {
@@ -4840,7 +5715,21 @@
 //__U105 postCommentWho__
   function postCommentWho(c) {
     if (c && c.anonymous) return c.gender === 'male' ? '匿名兄弟' : '匿名姐妹';
-    return (c && c.who) || '匿名姐妹';
+    var who = (c && c.who) || '匿名姐妹';
+    if (who === 'PC') return '你';
+    return displayPersonName(who);
+  }
+
+  /* 只负责显示：内部仍存原始名字，避免存档/匹配逻辑被中文名污染。 */
+  function displayPersonName(name) {
+    if (!name || name === 'PC' || name === '你') return name;
+    if (name === '匿名姐妹' || name === '匿名兄弟' || name === '匿名观众') return name;
+    try {
+      var shown = setup.people.get_display_name(name);
+      return shown || name;
+    } catch (e) {
+      return name;
+    }
   }
 
 //__U106 findMaleCommenters__
@@ -4919,10 +5808,11 @@
   }
 
 //__U112 findPostCommenters__
-  function findPostCommenters(s, npcName) {
+  function findPostCommenters(s, npcName, traitsOverride) {
     boardEnsure(s);
     var traits = [];
-    try { traits = boardTraits(npcName) || []; } catch (e) { traits = []; }
+    if (traitsOverride && traitsOverride.length) traits = traitsOverride.slice();
+    else { try { traits = boardTraits(npcName) || []; } catch (e) { traits = []; } }
     /* 0.81.3：品味（taste）和围观（watch）都可评论；围观 2+1，品味 3+2。 */
     var pool = ((s.board && s.board.sisters) || []).filter(postSisterIsFemale);
     var out = [];
@@ -4946,17 +5836,99 @@
     });
   }
 
+//__U113a postTargetGender__
+  /* 寻人帖按“目标性别”统一取词，不再按作者性别分两套。 */
+  function postTargetGender(p) {
+    if (!p) return 'male';
+    if (p.targetGender === 'female' || p.targetGender === 'male') return p.targetGender;
+    return p.authorGender === 'male' ? 'female' : 'male';
+  }
+
+//__U113b mirrorMissText__
+  /* 女作者寻人的男评（claim/fake）→ 男作者寻人的女评：只动人称。
+   * 姐姐→哥哥；他→她，但别碰“其他”里的“他”。 */
+  function mirrorMissText(text) {
+    return String(text == null ? '' : text)
+      .replace(/姐姐/g, '哥哥')
+      .replace(/(^|[^其])他/g, '$1她');
+  }
+
+//__U113c findBrotherCommenters__
+  /* findPostCommenters 的镜像：兄弟里喜欢 / 讨厌“女目标”特征的人。 */
+  function findBrotherCommenters(s, npcName, excludeName) {
+    try { broEnsure(s); } catch (e) { }
+    var traits = [];
+    try { traits = brotherTraits(npcName) || []; } catch (e) { }
+    var pool = ((s.bro && s.bro.brothers) || []).filter(postBrotherIsMale);
+    var out = [];
+    pool.forEach(function (bro) {
+      if (!bro || !bro.name) return;
+      if (excludeName && bro.name === excludeName) return;
+      var likes = traits.filter(function (t) { return (bro.likes || []).indexOf(t) >= 0; });
+      var dislikes = traits.filter(function (t) { return (bro.dislikes || []).indexOf(t) >= 0; });
+      if (likes.length) {
+        out.push({ bro: bro, tone: 'praise', key: likes[Math.floor(Math.random() * likes.length)] });
+      } else if (dislikes.length) {
+        out.push({ bro: bro, tone: 'dislike', key: dislikes[Math.floor(Math.random() * dislikes.length)] });
+      }
+    });
+    return out;
+  }
+
+//__U113d fallbackBrothers__
+  function fallbackBrothers(s, n, excludeName) {
+    try { broEnsure(s); } catch (e) { }
+    var pool = ((s.bro && s.bro.brothers) || []).filter(function (bro) {
+      return postBrotherIsMale(bro) && (!excludeName || bro.name !== excludeName);
+    });
+    return pickN(pool, n).map(function (bro) {
+      return { bro: bro, tone: 'praise', key: '' };
+    });
+  }
+
+//__U113e femaleClueItems__
+  /* maleClueItems 的镜像：姐妹来认领 / 放假线索，文案用男库的同一句、只翻人称。 */
+  function femaleClueItems(s, wantTraits, excludeName, maxN) {
+    try { boardEnsure(s); } catch (e) { }
+    var pool = ((s.board && s.board.sisters) || []).filter(postSisterIsFemale);
+    var cand = [];
+    pool.forEach(function (sis) {
+      if (!sis || !sis.name) return;
+      if (excludeName && sis.name === excludeName) return;
+      var own = [];
+      try { own = brotherTraits(sis.name) || []; } catch (e) { }
+      var hit = own.filter(function (t) { return (wantTraits || []).indexOf(t) >= 0; });
+      cand.push({ sis: sis, hit: hit.length > 0 });
+    });
+    return pickN(cand, maxN || 2).map(function (x) {
+      var kind = x.hit ? 'claim' : 'fake';
+      var mp = POST_PERSONA_MAP[x.sis.persona] || '闷骚';
+      return {
+        delay: 4 + Math.random() * 68,
+        c: {
+          who: x.sis.name, gender: 'female', anonymous: Math.random() < 0.5,
+          persona: x.sis.persona, text: mirrorMissText(malePostCommentLine(kind, mp))
+        }
+      };
+    });
+  }
+
 //__U114 buildMissItems__
-  function buildMissItems(s, clue) {
+  function buildMissItems(s, clue, targetGender) {
+    targetGender = targetGender === 'female' ? 'female' : 'male';
+    var femaleTarget = targetGender === 'female';
     var npc = clue ? clue.npcId : '';
-    var people = findPostCommenters(s, npc);
-    if (!people.length) people = fallbackPosters(s, 3);
+    var people = femaleTarget
+      ? findBrotherCommenters(s, npc)
+      : findPostCommenters(s, npc);
+    if (!people.length) people = femaleTarget ? fallbackBrothers(s, 3) : fallbackPosters(s, 3);
     var real = findMissingVars(clue);
     var acts = ['在图书馆看书', '在食堂吃饭', '在健身房练', '在教学楼上课', '在操场跑步', '在宿舍楼下等人'];
     var times = ['凌晨', '上午', '下午', '晚上', '深夜'];
+    var fakeKeys = femaleTarget ? BROTHER_KEYS : BOARD_KEYS;
     var out = people.map(function (x) {
       var fake = Math.random() < 0.5;
-      var fakeLabel = turnonLabel(BOARD_KEYS[Math.floor(Math.random() * BOARD_KEYS.length)]);
+      var fakeLabel = turnonLabel(fakeKeys[Math.floor(Math.random() * fakeKeys.length)]);
       var vars = {
         label: fake ? fakeLabel : (real.tag || real.label),
         tag: fake ? fakeLabel : (real.tag || real.label),
@@ -4964,19 +5936,27 @@
         time: fake ? times[Math.floor(Math.random() * times.length)] : (real.time2 || '最近'),
         act: acts[Math.floor(Math.random() * acts.length)]
       };
+      var persona = femaleTarget ? (BOARD_PERSONA_PAIR_REV[x.bro.persona] || '闷骚') : x.sis.persona;
       return {
         delay: 4 + Math.random() * 68,
         c: {
-          who: x.sis.name, anonymous: Math.random() < 0.5, persona: x.sis.persona,
-          text: postCommentLine('miss', x.tone, x.sis.persona, vars)
+          who: femaleTarget ? x.bro.name : x.sis.name,
+          gender: femaleTarget ? 'male' : undefined,
+          anonymous: Math.random() < 0.5,
+          persona: femaleTarget ? x.bro.persona : x.sis.persona,
+          text: postCommentLine('miss', x.tone, persona, vars)
         }
       };
     });
-    /* 0.76.0 P1：男 NPC 也会在寻人帖里认领 / 放假线索 */
+    /* 目标同性别的人来认领 / 放假线索：找男生→兄弟，找女生→姐妹 */
     var wants = [];
-    if (npc) { try { wants = boardTraits(npc) || []; } catch (e) { } }
+    if (npc) {
+      try { wants = (femaleTarget ? brotherTraits(npc) : boardTraits(npc)) || []; } catch (e) { }
+    }
     if (!wants.length && real.tag) wants = [real.tag];
-    return out.concat(maleClueItems(s, wants, npc, out.length));
+    return out.concat(femaleTarget
+      ? femaleClueItems(s, wants, npc, out.length)
+      : maleClueItems(s, wants, npc, out.length));
   }
 
 //__U115 findPublish__
@@ -4984,7 +5964,6 @@
     var fa = findPostAuthor(s);
     if (!d.type) { log('先选帖子类型。'); return; }
     boardEnsure(s);
-    var sisters = (s.board && s.board.sisters) || [];
     if (d.type === '寻人') {
       if (!d.clueId) { log('先上传一条线索。'); return; }
       var clue = s.find.clues.filter(function (c) { return c.id === d.clueId; })[0];
@@ -4999,55 +5978,33 @@
       scheduleFindComments(qpost, qitems);
       s.find.posts.unshift(qpost);
     } else {
-      if (!d.tier) { log('先选档位。'); return; }
-      var cost = findTierCost(d.tier);
-      var target = findPickTarget(s, d.tier);
-      /* 0.75.10：先找人再收钱——没人符合时这次不收费。 */
-      if (target) {
-        if ((V().pcmoney || 0) < cost) { log('钱不够：需要 ¥' + cost); return; }
-        V().pcmoney = (Number(V().pcmoney) || 0) - cost;
-      }
-      if (!target) {
-        /* 0.75.10：没有符合的人时帖子照发，但所有评论都是假的——
-         * 玩家看到的和正常帖子一样，唯一的区别是永远等不到真线索。 */
-        var noneItems = [];
-        var nk = pickSisters(sisters.filter(postSisterIsFemale), 3);
-        for (var ni = 0; ni < nk.length; ni++) {
-          noneItems.push({
-            delay: 4 + Math.random() * 68,
-            c: { who: nk[ni].name, anonymous: Math.random() < 0.5, persona: nk[ni].persona,
-              text: postCommentLine('ask', 'dislike', nk[ni].persona, { label: '这种' }) }
-          });
-        }
-        if (!noneItems.length) noneItems = [{ delay: 4 + Math.random() * 68, c: { who: '阿岚', text: '这条我插不上手。' } }];
-        noneItems = noneItems.concat(maleCommentItems(s, [], '', noneItems.length));
-        var nonePost = {
-          id: 'm' + Date.now(), type: '求屌', author: fa.author, authorGender: 'female', anonymous: fa.anonymous,
-          title: d.title || '重金求屌：求个推荐', body: d.body,
-          paid: true, accepted: false, solved: false, player: true, createdAt: gameHours(), nextCommentAt: null, comments: []
-        };
-        scheduleFindComments(nonePost, noneItems);
-        s.find.posts.unshift(nonePost);
-        S._findCompose = false;
-        S._findPost = s.find.posts[0].id;
-        try { log('帖子发出去了，但没人给得出线索（这次不收费）。'); } catch (e) { }
-        renderFindHome(root, s);
-        return;
-      }
-      var fclue = findClueFor(target.name);
-      var plan = makePostAttachPlan();
+      var wants = (d.wantTags || []).filter(Boolean);
+      if (!wants.length) { log('先选至少一个特征。'); return; }
+      var extras = (d.extraCats || []).filter(Boolean);
+      if (!(S.loaded && S.loaded.succ)) extras = [];
+      var cost = (wants.length + extras.length) * 1000;
+      var target = pcAskTarget(s, wants, extras);
+      if (target && (V().pcmoney || 0) < cost) { log('钱不够：需要 ¥' + cost); return; }
+      if (target) V().pcmoney = (Number(V().pcmoney) || 0) - cost;
       var cpost = {
-        id: 'm' + Date.now(), type: '求屌', author: fa.author, authorGender: 'female', anonymous: fa.anonymous, title: d.title || '重金求屌：求个推荐',
-        body: d.body, paid: true, accepted: false, solved: false, npcId: target.name,
-        targetName: target.name, targetTag: (boardTraits(target.name) || [])[0] || '',
-        player: true, createdAt: gameHours(), nextCommentAt: null,
-        attachAt: plan.at, attachClue: fclue, attachUsed: false, attachShown: false, fakeAttachAt: plan.fakes,
-        comments: []
+        id: 'm' + Date.now(), type: '求屌', author: fa.author, authorGender: 'female', anonymous: fa.anonymous,
+        title: d.title || '重金求屌：求个推荐', body: d.body,
+        paid: !!target, accepted: false, solved: false, player: true,
+        targetName: target ? target.name : '', targetGender: 'male',
+        targetTag: wants.length ? turnonLabel(wants[0]) : '',
+        wantTags: wants, extraCats: extras, noMatch: !target,
+        createdAt: gameHours(), nextCommentAt: null, comments: []
       };
-      var cauthor = { name: fa.author, persona: '闷骚' };
-      var citems = buildFemaleAskComments(s, cpost, cauthor, target);
-      scheduleFindComments(cpost, citems);
+      /* 有匹配的人才有评论；没有就帖子照发、没人回，也不收费。 */
+      if (target) {
+        var cauthor = { name: fa.author, persona: '闷骚' };
+        var citems = buildAskComments(s, cpost, cauthor);
+        scheduleFindComments(cpost, citems);
+      }
       s.find.posts.unshift(cpost);
+      if (!target) {
+        try { log('没有同时满足这些条件的人：帖子发出去了，但没人回（这次不收费）。'); } catch (e) { }
+      }
     }
     S._findCompose = false;
     S._findPost = s.find.posts[0].id;
@@ -5064,7 +6021,7 @@
     }
     root.innerHTML = '';
     var anon = p.authorGender === 'male' ? '匿名兄弟' : '匿名姐妹';
-    var author = p.anonymous ? anon : (p.player ? '你' : (p.author || '你'));
+    var author = p.anonymous ? anon : (p.player ? '你' : displayPersonName(p.author || '你'));
     var avatarName = p.player ? 'PC' : author;
     var awards = findAwardChips(p.player ? 'PC' : p.author, p.player, p.anonymous);
     var h = '<button class="ccc-btn ccc-find-back" id="findBack">‹ 返回 3C 吧</button>' +
@@ -5108,6 +6065,18 @@
               '<span>' + escHtml(c.attach.date) + ' · ' + escHtml(c.attach.place) + '</span><br>' +
               '<button class="ccc-btn" data-accept="' + i + '">接受附件</button></div>';
           }
+        } else if (c.attach.claimable === false) {
+          /* NPC 之间传的附件：主角可以点开看，但只能选「不感兴趣」。 */
+          if (c.attachDismissed) {
+            h += '<div class="ccc-find-note">不感兴趣。</div>';
+          } else {
+            h += '<button class="ccc-btn" data-expand="' + i + '">' + (c.expanded ? '收起附件' : '查看附件') + '</button>';
+            if (c.expanded) {
+              h += '<div class="ccc-find-attachclip"><b>附件：' + escHtml(c.attach.label) + '</b><br>' +
+                '<span>' + escHtml(c.attach.date) + ' · ' + escHtml(c.attach.place) + '</span><br>' +
+                '<button class="ccc-btn" data-nope="' + i + '">不感兴趣</button></div>';
+            }
+          }
         } else {
           h += '<div class="ccc-find-note">这是别人的帖子，附件无法领取。</div>';
         }
@@ -5143,6 +6112,15 @@
         p.accepted = true;
         p.attachUsed = true;
         p.attachShown = true;
+        renderFindPost(root, s);
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-nope]'), function (b) {
+      b.onclick = function () {
+        var c = p.comments[Number(b.getAttribute('data-nope'))];
+        if (!c) return;
+        c.attachDismissed = true;
+        c.expanded = false;
         renderFindPost(root, s);
       };
     });
@@ -5206,30 +6184,52 @@
   }
 
 //__U121 boardTick__
+  var BOARD_COMMENT_CAP = 30;
+
+  function trimBoardComments(e, cap) {
+    if (!e || !Array.isArray(e.comments)) return;
+    var max = cap || BOARD_COMMENT_CAP;
+    if (e.comments.length > max) e.comments.splice(0, e.comments.length - max);
+  }
+
   function boardTick(s) {
     if (!s.board || !Array.isArray(s.board.entries)) return;
+    var day = V().gameday || 0;
+    if (s.board._cccTickDay === day) return;
+    s.board._cccTickDay = day;
     boardSistersNominate(s);
     s.board.entries.forEach(function (e) {
       if (!Array.isArray(e.comments)) e.comments = [];
       boardComment(s, e);
+      trimBoardComments(e);
     });
   }
 
 //__U122 maybeCleanFindPosts__
   function maybeCleanFindPosts(s) {
-    var day = Number(V().gameday) || 0;
-    var cycle = Math.floor(day / POST_CLEAN_DAYS);
-    if (s.find.cleanCycle == null) s.find.cleanCycle = 0;
-    if (cycle <= s.find.cleanCycle) return false;
-    s.find.cleanCycle = cycle;
-    s.find.posts = [];
-    s.find.clues = (s.find.clues || []).filter(function (c) {
-      return c.status === 'searching' && !c.usedPost;
+    var now = gameHours();
+    var cutoff = POST_CLEAN_DAYS * 24;
+    var removed = {};
+    var before = (s.find.posts || []).length;
+    s.find.posts = (s.find.posts || []).filter(function (p) {
+      if (!p) return false;
+      var at = Number(p.createdAt);
+      if (!isFinite(at)) {
+        var createdDay = Number(p.createdDay);
+        at = isFinite(createdDay) ? createdDay * 24 : now;
+      }
+      if (now - at >= cutoff) {
+        removed[p.id] = true;
+        return false;
+      }
+      return true;
     });
-    s.find.postLog = {};
-    s.find.lastNpcPost = null;
-    S._findPost = null;
-    S._findCompose = false;
+    if (s.find.posts.length === before) return false;
+    /* 只清掉被这批发帖带走的线索；别人的线索和已找到的都留着。 */
+    s.find.clues = (s.find.clues || []).filter(function (c) {
+      return !removed[c.usedPost];
+    });
+    if (S._findPost && removed[S._findPost]) { S._findPost = null; S._findCompose = false; }
     return true;
   }
 
@@ -5321,11 +6321,80 @@
     }
   }
 
+//__U127a addMissComment__
+  /* 寻人帖的自动补评论：按目标性别取人。
+   * 25% 目标同性别的人来认领 / 放假的线索；其余由目标的异性给真/假线索。 */
+  function addMissComment(s, p) {
+    if (!p || !Array.isArray(p.comments) || p.comments.length >= POST_COMMENT_MAX) return false;
+    var femaleTarget = postTargetGender(p) === 'female';
+    var targetName = postTargetNameOf(p);
+    var vars = postCommentVarsFor(p);
+    var c = null;
+
+    if (Math.random() < 0.25) {
+      if (femaleTarget) {
+        var sis = postCommenter(s, 'female', p.author);
+        if (sis) {
+          var fkind = Math.random() < 0.5 ? 'claim' : 'fake';
+          var fmp = POST_PERSONA_MAP[sis.persona] || '闷骚';
+          c = {
+            who: sis.name, persona: sis.persona, anonymous: Math.random() < 0.45,
+            text: mirrorMissText(malePostCommentLine(fkind, fmp))
+          };
+        }
+      } else {
+        var bro = postCommenter(s, 'male', p.author);
+        if (bro) {
+          var mkind = Math.random() < 0.5 ? 'claim' : 'fake';
+          c = {
+            who: bro.name, gender: 'male', persona: bro.persona, anonymous: Math.random() < 0.45,
+            text: malePostCommentLine(mkind, bro.persona)
+          };
+        }
+      }
+    }
+
+    if (!c) {
+      var people = femaleTarget
+        ? findBrotherCommenters(s, targetName, p.author)
+        : (function () {
+          var list = [];
+          try { list = findPostCommenters(s, targetName) || []; } catch (e) { list = []; }
+          return list.filter(function (x) { return x && x.sis && x.sis.name !== p.author; });
+        })();
+      if (!people.length) {
+        people = femaleTarget
+          ? fallbackBrothers(s, 1, p.author)
+          : fallbackPosters(s, 1).filter(function (x) { return x.sis.name !== p.author; });
+      }
+      var pick = people.length ? people[Math.floor(Math.random() * people.length)] : null;
+      if (!pick) return false;
+      var fPersona = femaleTarget ? (BOARD_PERSONA_PAIR_REV[pick.bro.persona] || '闷骚') : pick.sis.persona;
+      c = {
+        who: femaleTarget ? pick.bro.name : pick.sis.name,
+        gender: femaleTarget ? 'male' : undefined,
+        persona: femaleTarget ? pick.bro.persona : pick.sis.persona,
+        anonymous: Math.random() < 0.45,
+        text: postCommentLine('miss', pick.tone || 'praise', fPersona, vars)
+      };
+    }
+    if (!c || !c.text) return false;
+    if (c.at == null) c.at = gameHours();
+    p.comments.push(c);
+    applyPostAttachments(p);
+    return true;
+  }
+
 //__U128 addAutoPostComment__
   function addAutoPostComment(s, p) {
     if (!p || !Array.isArray(p.comments) || p.comments.length >= POST_COMMENT_MAX) return false;
     /* PC 专属寻人帖只配中性围观，不走通用评论表（避免出现“他{time}在{place}”这种对不上的话）。 */
     if (p.targetPc) return addPcSeekComment(s, p);
+    /* NPC 求屌 / 求逼，以及用了模板的主角求屌：按 wantTags 随机补一条正/反评论。 */
+    if ((p.type === '求屌' || p.type === '求逼') &&
+      (p.npc || (p.wantTags && p.wantTags.length))) return addAskComment(s, p);
+    /* 寻人帖：按目标性别选人（男找女 / 女找男同一套机制）。 */
+    if (p.type === '寻人') return addMissComment(s, p);
     var targetName = postTargetNameOf(p);
     var vars = postCommentVarsFor(p);
     var c = null;
@@ -5345,7 +6414,7 @@
         if (f) {
           c = {
             who: f.name, persona: f.persona, anonymous: Math.random() < 0.45,
-            text: postReplyTodo('female', f.persona, Math.random() < 0.7 ? 'like' : 'dislike', vars, p.type === '寻人')
+            text: postReplyTodo('female', f.persona, Math.random() < 0.7 ? 'like' : 'dislike')
           };
         }
       }
@@ -5354,9 +6423,7 @@
       if (Math.random() < 0.25) {
         var bro = postCommenter(s, 'male', p.author);
         if (bro) {
-          var intent = p.type === '寻人'
-            ? (Math.random() < 0.5 ? 'claim' : 'fake')
-            : (Math.random() < 0.6 ? 'self' : 'heckle');
+          var intent = Math.random() < 0.6 ? 'self' : 'heckle';
           c = {
             who: bro.name, gender: 'male', persona: bro.persona, anonymous: Math.random() < 0.45,
             text: malePostCommentLine(intent, bro.persona)
@@ -5365,7 +6432,7 @@
       }
       if (!c) {
         var people = [];
-        try { people = findPostCommenters(s, targetName) || []; } catch (e) { people = []; }
+        try { people = findPostCommenters(s, targetName, p.wantTags || null) || []; } catch (e) { people = []; }
         people = people.filter(function (x) { return x && x.sis && x.sis.name !== p.author; });
         if (!people.length) {
           people = fallbackPosters(s, 1).filter(function (x) { return x.sis.name !== p.author; });
@@ -5374,9 +6441,7 @@
         if (!pick) return false;
         c = {
           who: pick.sis.name, persona: pick.sis.persona, anonymous: Math.random() < 0.45,
-          text: p.type === '寻人'
-            ? postCommentLine('miss', pick.tone || 'praise', pick.sis.persona, vars)
-            : postCommentLine('ask', pick.tone || 'praise', pick.sis.persona, { label: vars.label || '这种' })
+          text: postCommentLine('ask', pick.tone || 'praise', pick.sis.persona, { label: vars.label || '这种' })
         };
       }
     }
@@ -5569,15 +6634,23 @@
       if (post.authorGender === 'female') return buildFemaleMissComments(s, post, author, target);
       return buildMaleMissComments(s, post, author, target);
     }
+    /* NPC 求屌 / 求逼：按 post.wantTags 由两边（同性评价 + 异性自荐）逐条回。 */
+    if (post.npc || (post.wantTags && post.wantTags.length)) return buildAskComments(s, post, author);
     if (post.authorGender === 'female') return buildFemaleAskComments(s, post, author, target);
     return buildMaleAskComments(s, post, author, target);
   }
 
 //__U145 buildFemaleAskComments__
   function buildFemaleAskComments(s, post, author, target) {
+    /* NPC 求屌帖只看 post.wantTags（不指向具体人）；PC 求屌帖还带着隐藏目标。 */
     var traits = [];
-    try { traits = boardTraits(target.name) || []; } catch (e) { }
-    var people = findPostCommenters(s, target.name).filter(function (x) {
+    if (post && Array.isArray(post.wantTags) && post.wantTags.length) {
+      traits = post.wantTags.slice();
+    } else if (target) {
+      try { traits = boardTraits(target.name) || []; } catch (e) { }
+    }
+    var targetName = target ? target.name : '';
+    var people = findPostCommenters(s, targetName, traits).filter(function (x) {
       return x.sis.name !== author.name;
     });
     if (!people.length) {
@@ -5594,7 +6667,7 @@
         }
       });
     });
-    return items.concat(maleCommentItems(s, traits, target.name, 1));
+    return items.concat(maleCommentItems(s, traits, targetName, 1));
   }
 
 //__U146 buildMaleAskComments__
@@ -5631,42 +6704,26 @@
       status: 'searching'
     };
     var items = [];
-    try { items = buildMissItems(s, clue) || []; } catch (e) { items = []; }
+    try { items = buildMissItems(s, clue, 'male') || []; } catch (e) { items = []; }
     return items.filter(function (it) { return it && it.c && it.c.who !== author.name; });
   }
 
 //__U148 buildMaleMissComments__
+  /* 男作者找女生：和女作者找男生走同一套线索机制，只是目标性别翻过来。
+   * 男评（线索）→ 兄弟；女评（claim/fake）→ 姐妹，文案用男库同一句、只翻人称。 */
   function buildMaleMissComments(s, post, author, target) {
+    var clue = {
+      id: 'npcclue' + post.id,
+      npcId: target.name,
+      label: turnonLabel(target.tag),
+      place: target.place,
+      date: target.time,
+      tags: turnonLabel(target.tag),
+      status: 'searching'
+    };
     var items = [];
-    var label = turnonLabel(target.tag);
-    function add(c) { items.push({ delay: 4 + Math.random() * 66, c: c }); }
-    function varsFor(real) {
-      if (real) return { label: label, place: target.place, time: target.time, name: '她' };
-      var fakeKey = postPick(BROTHER_KEYS) || '';
-      return {
-        label: turnonLabel(fakeKey),
-        place: findWrongPlace(target.place),
-        time: postPick(['凌晨', '上午', '下午', '晚上', '深夜']) || '晚上',
-        name: '她'
-      };
-    }
-    for (var i = 0; i < 2; i++) {
-      var f = postCommenter(s, 'female', author.name);
-      if (!f) break;
-      var real = Math.random() < 0.5;
-      add({
-        who: f.name, persona: f.persona, anonymous: Math.random() < 0.45,
-        text: postReplyTodo('female', f.persona, real ? 'like' : 'dislike', varsFor(real), true)
-      });
-    }
-    var m = postCommenter(s, 'male', author.name);
-    if (m) {
-      add({
-        who: m.name, gender: 'male', persona: m.persona, anonymous: Math.random() < 0.45,
-        text: postReplyTodo('male', m.persona, Math.random() < 0.6 ? 'like' : 'dislike')
-      });
-    }
-    return items;
+    try { items = buildMissItems(s, clue, 'female') || []; } catch (e) { items = []; }
+    return items.filter(function (it) { return it && it.c && it.c.who !== author.name; });
   }
 
 //__U149 spawnNpcPost__
@@ -5695,6 +6752,7 @@
       var targetGender = gender === 'female' ? 'male' : 'female';
       var targetNpc = null;
       var focusTag = '';
+      var wantTags = null;
       if (kind === 'miss') {
         var matches = postMatchTarget(s, gender, author);
         if (!matches.length) {
@@ -5707,22 +6765,28 @@
           focusTag = mt.tag;
         }
       } else {
-        targetNpc = postPick(postRoster(s, targetGender).filter(function (t) { return t.name !== author.name; }));
+        /* 求屌 / 求逼：只看发帖人自己的好恶，不挑具体目标——她 / 他也不确定有没有这种人。 */
+        wantTags = pickAskTraits(author, targetGender);
+        focusTag = wantTags[0] || '';
       }
-      if (!targetNpc) return null;
-      var target = postTargetInfo(targetNpc.name, focusTag);
+      var target = null;
+      if (kind === 'miss') {
+        if (!targetNpc) return null;
+        target = postTargetInfo(targetNpc.name, focusTag);
+      }
       var tpl;
       if (kind === 'miss') {
         tpl = missTemplate(gender, focusTag || target.tag, author.persona, Math.floor(Math.random() * 2));
       } else {
-        tpl = postPick((POST_TEMPLATES[gender] || {})[kind] || []);
+        tpl = askPostTemplate(gender, author.persona, Math.floor(Math.random() * 2));
       }
       if (!tpl) return null;
       var tvars = {
-        label: turnonLabel(focusTag || target.tag),
-        place: target.place,
-        time: target.time,
-        name: target.name
+        label: turnonLabel(focusTag || (target ? target.tag : '')),
+        traits: joinTraits((wantTags || []).map(turnonLabel)),
+        place: target ? target.place : '',
+        time: target ? target.time : '',
+        name: target ? target.name : ''
       };
       function fillTpl(str) {
         return String(str).replace(/\{(\w+)\}/g, function (m, k) {
@@ -5737,7 +6801,10 @@
         persona: author.persona, npc: true, player: false, nextCommentAt: null,
         createdDay: Number(V().gameday) || 0, createdAt: now,
         title: fillTpl(tpl.title), body: fillTpl(tpl.body),
-        targetName: target.name, targetTag: turnonLabel(focusTag || target.tag), focusTag: focusTag || target.tag,
+        wantTags: wantTags ? wantTags.slice() : [],
+        targetName: target ? target.name : '',
+        targetTag: wantTags && wantTags.length ? turnonLabel(wantTags[0]) : (target ? turnonLabel(focusTag || target.tag) : ''),
+        focusTag: focusTag || (target ? target.tag : ''),
         comments: []
       };
       scheduleFindComments(post, buildNpcPostComments(s, post, author, target, kind));
@@ -7387,6 +8454,7 @@
       sis.count++;
       e._weekComments++;
     });
+    trimBoardComments(e);
   }
 
 //__U199 boardCandidates__
@@ -7434,7 +8502,7 @@
     var day = V().gameday || 0;
     var week = Math.floor(day / 7);
     if (!s.board || typeof s.board !== 'object' || !Array.isArray(s.board.entries)) {
-      s.board = { day: day, week: week, month: Math.floor((day - 1) / 30), entries: [],
+      s.board = { day: day, week: week, month: Math.floor((day - 1) / findMonthLength()), entries: [],
         sisters: boardSisters(), cutMonth: -1 };
     }
     var b = s.board;
@@ -7499,6 +8567,7 @@
       if (!Array.isArray(e.comments)) e.comments = [];
       if (!e.hearts || typeof e.hearts !== 'object') e.hearts = {};
       if (!e.pcHearts || typeof e.pcHearts !== 'object') e.pcHearts = {};
+      trimBoardComments(e);
     });
     boardCycle(s);
     b.day = day;
@@ -7508,7 +8577,8 @@
   function boardCycle(s) {
     var b = s.board;
     var day = V().gameday || 0;
-    var month = Math.floor((day - 1) / 30);
+    var month = Math.floor((day - 1) / findMonthLength());
+    var dayOfMonth = Number(V().day) || (((day - 1) % findMonthLength()) + 1);
     if (b.month == null) b.month = month;
     if (month !== b.month) {
       var top = b.entries.slice().sort(function (a, c) { return boardScore(c) - boardScore(a); })[0];
@@ -7522,9 +8592,8 @@
       /* 过月：只留榜首，其余全清；之后靠每周提名与玩家提名重新长回来。 */
       b.entries = top ? [top] : [];
       b.month = month;
-      return;
     }
-    if ((((day - 1) % 30) + 1) >= 15 && b.cutMonth !== month) {
+    if (dayOfMonth >= 15 && b.cutMonth !== month) {
       b.cutMonth = month;
       /* 月中：按争议度升序，清掉最低的 15 个（不额外保护榜首）。
        * 不足 15 人时不动，避免把刚过月的小榜直接清空。 */
@@ -8017,6 +9086,7 @@
       bro.count++;
       e._weekComments++;
     });
+    trimBoardComments(e);
   }
 
 //__U234 broEnsure__
@@ -8024,7 +9094,7 @@
     var day = V().gameday || 0;
     var week = Math.floor(day / 7);
     if (!s.bro || typeof s.bro !== 'object' || !Array.isArray(s.bro.entries)) {
-      s.bro = { day: day, week: week, month: Math.floor((day - 1) / 30), entries: [],
+      s.bro = { day: day, week: week, month: Math.floor((day - 1) / findMonthLength()), entries: [],
         brothers: brotherRoster(), cutMonth: -1 };
     }
     var b = s.bro;
@@ -8089,6 +9159,7 @@
       if (!Array.isArray(e.comments)) e.comments = [];
       if (!e.hearts || typeof e.hearts !== 'object') e.hearts = {};
       if (!e.pcHearts || typeof e.pcHearts !== 'object') e.pcHearts = {};
+      trimBoardComments(e);
     });
     brotherCycle(s);
     b.day = day;
@@ -8098,7 +9169,8 @@
   function brotherCycle(s) {
     var b = s.bro;
     var day = V().gameday || 0;
-    var month = Math.floor((day - 1) / 30);
+    var month = Math.floor((day - 1) / findMonthLength());
+    var dayOfMonth = Number(V().day) || (((day - 1) % findMonthLength()) + 1);
     if (b.month == null) b.month = month;
     if (month !== b.month) {
       var top = b.entries.slice().sort(function (a, c) { return boardScore(c) - boardScore(a); })[0];
@@ -8112,9 +9184,8 @@
       /* 过月：只留榜首，其余全清；之后靠每周提名与玩家提名重新长回来。 */
       b.entries = top ? [top] : [];
       b.month = month;
-      return;
     }
-    if ((((day - 1) % 30) + 1) >= 15 && b.cutMonth !== month) {
+    if (dayOfMonth >= 15 && b.cutMonth !== month) {
       b.cutMonth = month;
       /* 月中：按争议度升序，清掉最低的 15 个（不额外保护榜首）。
        * 不足 15 人时不动，避免把刚过月的小榜直接清空。 */
@@ -8128,10 +9199,14 @@
 //__U236 brotherTick__
   function brotherTick(s) {
     if (!s.bro || !Array.isArray(s.bro.entries) || !Array.isArray(s.bro.brothers)) return;
+    var day = V().gameday || 0;
+    if (s.bro._cccTickDay === day) return;
+    s.bro._cccTickDay = day;
     brotherNominate(s);
     s.bro.entries.forEach(function (e) {
       if (!Array.isArray(e.comments)) e.comments = [];
       brotherComment(s, e);
+      trimBoardComments(e);
     });
   }
 
@@ -8151,7 +9226,7 @@
     if (e.anonymous) return '某位观众力推';
     var nm = e.nominator || '';
     if (!nm || nm === '姐姐') return '某位观众力推';
-    return nm + ' 力推';
+    return displayPersonName(nm) + ' 力推';
   }
 
 //__U239 ccc20TagLabels__
@@ -8218,13 +9293,23 @@
     }
     h += ccc20BoardHero(list[0], false);
     for (var i = 1; i < list.length; i++) h += ccc20BoardRow(list[i], i, false);
-    h += '<div class="board-note"><span>本周还剩 <b>' + Math.max(1, 7 - ((V().gameday || 0) % 7)) + ' 天</b> · 周一 0 点换榜</span><b>规则 ›</b></div>';
+    h += '<div class="board-note"><span>本周还剩 <b>' + Math.max(1, 7 - ((V().gameday || 0) % 7)) + ' 天</b> · 周一 0 点换榜</span><button type="button" class="board-rule" data-app-help="1">规则 ›</button></div>';
     root.innerHTML = h;
     attachBoardPageEvents(root, s);
   }
 
 //__U243 attachBoardPageEvents__
+  function attachAppHelp(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-app-help]'), function (el) {
+      el.onclick = function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        S.appDoc('help');
+      };
+    });
+  }
+
   function attachBoardPageEvents(root, s) {
+    attachAppHelp(root);
     Array.prototype.forEach.call(root.querySelectorAll('[data-board]'), function (el) {
       el.onclick = function () {
         var key = el.getAttribute('data-board');
@@ -8266,13 +9351,14 @@
     }
     h += ccc20BoardHero(list[0], true);
     for (var i = 1; i < list.length; i++) h += ccc20BoardRow(list[i], i, true);
-    h += '<div class="board-note"><span>本周还剩 <b>' + Math.max(1, 7 - ((V().gameday || 0) % 7)) + ' 天</b> · 周一 0 点换榜</span><b>规则 ›</b></div>';
+    h += '<div class="board-note"><span>本周还剩 <b>' + Math.max(1, 7 - ((V().gameday || 0) % 7)) + ' 天</b> · 周一 0 点换榜</span><button type="button" class="board-rule" data-app-help="1">规则 ›</button></div>';
     root.innerHTML = h;
     attachBrotherPageEvents(root, s);
   }
 
 //__U245 attachBrotherPageEvents__
   function attachBrotherPageEvents(root, s) {
+    attachAppHelp(root);
     Array.prototype.forEach.call(root.querySelectorAll('[data-board]'), function (el) {
       el.onclick = function () {
         var key = el.getAttribute('data-board');
@@ -8302,7 +9388,7 @@
     if (e.anonymous) return '某位观众力推';
     var nm = e.nominator || '';
     if (!nm || nm === '某个兄弟') return '某位观众力推';
-    return nm + ' 力推';
+    return displayPersonName(nm) + ' 力推';
   }
 
 //__U247 renderBrotherDetail__
@@ -8355,7 +9441,7 @@
       h += '<div class="empty">还没有评论。</div>';
     } else {
       e.comments.forEach(function (c) {
-        var who = c.anonymous ? '匿名观众' : (c.who || '匿名观众');
+        var who = c.anonymous ? '匿名观众' : (c.who === 'PC' ? (pcName() || '你') : displayPersonName(c.who || '匿名观众'));
         var keyLabel = c.key && !c.doubt ? turnonLabel(c.key) : '';
         h += '<div class="cmt">' + ccc20Avatar(who, 29) + '<div class="cmain">' +
           '<div class="who"><b>' + ccc20Esc(who) + '</b>' +
@@ -8565,7 +9651,7 @@
       h += '<div class="empty">还没有评论。</div>';
     } else {
       e.comments.forEach(function (c) {
-        var who = c.anonymous ? '匿名观众' : (c.who === 'PC' ? (pcName() || '你') : (c.who || '匿名观众'));
+        var who = c.anonymous ? '匿名观众' : (c.who === 'PC' ? (pcName() || '你') : displayPersonName(c.who || '匿名观众'));
         var keyLabel = c.key && !c.doubt ? turnonLabel(c.key) : '';
         h += '<div class="cmt">' + ccc20Avatar(who, 29) + '<div class="cmain">' +
           '<div class="who"><b>' + ccc20Esc(who) + '</b>' +
@@ -8859,6 +9945,18 @@
 
   S.debug.buildMissItems = buildMissItems;
 
+  S.debug.buildAskComments = buildAskComments;
+
+  S.debug.mirrorMissText = mirrorMissText;
+
+  S.debug.postTargetGender = postTargetGender;
+
+  S.debug.addMissComment = function (p) { return addMissComment(ensureState(), p); };
+
+  S.debug.findBrotherCommenters = function (name, exclude) {
+      return findBrotherCommenters(ensureState(), name || '', exclude || '');
+    };
+
   S.debug.postCommentLine = postCommentLine;
 
   S.debug.postCommentWho = postCommentWho;
@@ -8866,9 +9964,21 @@
   S.debug.renderFindCompose = function (root) {
       S._findCompose = true;
       S._findPost = null;
-      S._findDraft = { type: '寻人', tier: 0, clueId: null, title: '找人：求线索', body: '特征：…' };
+      S._findDraft = { type: '寻人', tier: 0, clueId: null, title: '找人：求线索', body: '特征：…', wantTags: [], extraCats: [] };
       renderFindCompose(root || document.createElement('div'), ensureState());
       return root;
+    };
+
+  S.debug.renderFindComposeAsk = function (root) {
+      S._findCompose = true;
+      S._findPost = null;
+      S._findDraft = { type: '求屌', tier: 0, clueId: null, title: '', body: '', wantTags: [], extraCats: [] };
+      renderFindCompose(root || document.createElement('div'), ensureState());
+      return root;
+    };
+
+  S.debug.pcAskTarget = function (wants, extras) {
+      return pcAskTarget(ensureState(), wants || [], extras || []);
     };
 
   S.debug.renderFindPost = function (root) {
@@ -8895,6 +10005,13 @@
     match: postMatchTarget,
     missTemplate: missTemplate,
     missCopy: POST_MISS_COPY,
+    askTemplate: askPostTemplate,
+    askCopy: ASK_POST_COPY,
+    pcAskCopy: PC_ASK_COPY,
+    pcAskTraits: function () { return pcAskTraits(); },
+    pickAskTraits: function (author, targetGender) {
+      return pickAskTraits(author, targetGender === 'female' ? 'female' : 'male');
+    },
     tier: function (name, gender) { return gender === 'male' ? brotherTier(name) : sisterTier(name); },
     signature: function (name, gender) { return gender === 'male' ? brotherSignature(name) : sisterSignature(name); },
     traits: function (name) { return boardTraits(name); },
@@ -9023,6 +10140,12 @@
     POST_REPLY_TODO_MALE: POST_REPLY_TODO_MALE,
     POST_SPAWN_GAP_H: POST_SPAWN_GAP_H,
     POST_TEMPLATES: POST_TEMPLATES,
+    ASK_POST_COPY: ASK_POST_COPY,
+    PC_ASK_COPY: PC_ASK_COPY,
+    ASK_COMMENT_COPY: ASK_COMMENT_COPY,
+    ASK_ATTACH_EXTRA: ASK_ATTACH_EXTRA,
+    PC_SEEK_COMMENTS: PC_SEEK_COMMENTS,
+    PC_SEEK_TEMPLATES: PC_SEEK_TEMPLATES,
     addAutoPostComment: addAutoPostComment,
     admirerRoster: admirerRoster,
     appIconDataUri: appIconDataUri,
@@ -9234,7 +10357,8 @@
     vanillaTurnoffs: vanillaTurnoffs,
     vanillaTurnons: vanillaTurnons
   };
-  S.app.version = '0.84.0';
+  S.app.version = '0.86.0';
+  S.cccVersion = '0.86.0';
   S.app.loaded = true;
   S.loaded.app = true;
   core.mount('app');

@@ -1,4 +1,4 @@
-/* CCC-Succubus v0.84.0 — auto-split from 0.83.7 by tools/_gen_split.js
+/* CCC-Succubus v0.85.0 — auto-split from 0.83.7 by tools/_gen_split.js
  * 魅魔系统。依赖 CCC-Core。不要手改。 */
 (function () {
   'use strict';
@@ -467,9 +467,18 @@
   }
 
 //__U47 pcNectarRecoverStep__
+  /* 基础回复和 NPC 同一条式子：每 2 小时 1.0–3.0 ml，保留 1 位小数。
+   * 以后做「回复速率 +1ml」时，只加 s.pcNectar.rateBonus，不要改这里。 */
+  function pcNectarRateBonus() {
+    var n = ensureState().pcNectar || {};
+    return Math.max(0, Number(n.rateBonus) || 0);
+  }
+
   function pcNectarRecoverStep() {
-    return NECTAR_RECOVER_MIN +
-      Math.floor(State.random() * (NECTAR_RECOVER_MAX - NECTAR_RECOVER_MIN + 1));
+    var base = NECTAR_RECOVER_MIN +
+      State.random() * (NECTAR_RECOVER_MAX - NECTAR_RECOVER_MIN);
+    base = Math.round(base * 10) / 10;
+    return Math.round((base + pcNectarRateBonus()) * 10) / 10;
   }
 
 //__U48 pcNectarRecover__
@@ -1058,6 +1067,10 @@
     if (list.some(function (x) { return x.name === name; })) return false;
     list.push({ name: name, from: from || '未知' });
     unlockBlueprint(s, cat, name, from);
+    /* 女性 tag 一学会就收进女性图鉴（解锁 = 在肉鼎炼化过带该 tag 的爱液）。
+     * flavor / body 与男性共用分类名，所以要先确认这个名字确实属于女性图鉴。 */
+    var ncat = NECTAR_LEARNED_CAT[cat];
+    if (ncat && nectarCodexHas(ncat, name)) noteCodex(ncat, name);
     return true;
   }
 
@@ -1674,6 +1687,7 @@
     s.taste.cap = tasteCapOf(s);
     syncNourishBag(s);
     syncBags(s);
+    ensureStomachBag(s);
     migrateNectarFlavorNames(s);
   }
 
@@ -4621,7 +4635,7 @@
   }
 
 //__U299 ABSORB_BODY_LOCS__
-  var ABSORB_BODY_LOCS = ['face', 'breasts', 'chest', 'stomach', 'thigh', 'back', 'crotch', 'butt', 'foot', 'penis', 'body'];
+  var ABSORB_BODY_LOCS = ['face', 'breasts', 'chest', 'stomach', 'thigh', 'back', 'crotch', 'butt', 'foot', 'body'];
 
 //__U300 isBodyLoc__
   function isBodyLoc(loc) {
@@ -4631,6 +4645,147 @@
 //__U301 isAbsorbableLoc__
   function isAbsorbableLoc(loc) {
     return loc === 'vagina' || loc === 'anus' || loc === 'mouth' || isBodyLoc(loc);
+  }
+
+//__U301a absorbLocations__
+  /* 所有能接精液的部位；完全不做「阴茎表面」的吸收。 */
+  function absorbLocations() {
+    return ['vagina', 'anus', 'mouth'].concat(ABSORB_BODY_LOCS);
+  }
+
+//__U301d absorbIconFor__
+  function absorbIconFor(loc, state) {
+    var icons = S.succ && S.succ.absorbIcons;
+    return (icons && icons[loc] && icons[loc][state]) || '';
+  }
+
+//__U301e stomach__
+  var STOMACH_CLEAR_HOURS = 2;
+
+  function ensureStomachBag(s) {
+    s = s || ensureState();
+    if (!s.stomachBag || typeof s.stomachBag !== 'object') {
+      s.stomachBag = { ml: 0, pool: [], lastClearHour: null };
+    }
+    if (!Array.isArray(s.stomachBag.pool)) s.stomachBag.pool = [];
+    s.stomachBag.pool = s.stomachBag.pool.filter(function (e) {
+      return e && Number(e.ml) > 0;
+    }).map(function (e) {
+      return {
+        donor: e.donor || '未知',
+        ml: round1(e.ml),
+        flavor: e.flavor || null,
+        special: e.special || null,
+        specials: Array.isArray(e.specials) ? e.specials : []
+      };
+    });
+    s.stomachBag.ml = round1(s.stomachBag.pool.reduce(function (sum, e) {
+      return sum + (Number(e.ml) || 0);
+    }, 0));
+    return s.stomachBag;
+  }
+
+  function stomachAddParts(parts, donor) {
+    var s = ensureState();
+    var bag = ensureStomachBag(s);
+    var added = 0;
+    (parts || []).forEach(function (e) {
+      var ml = Number(e && e.ml) || 0;
+      if (ml <= 0) return;
+      bag.pool.push({
+        donor: (e && e.donor) || donor || '未知',
+        ml: round1(ml),
+        flavor: e && e.flavor || null,
+        special: e && e.special || null,
+        specials: e && Array.isArray(e.specials) ? e.specials : []
+      });
+      added += ml;
+    });
+    if (added > 0) {
+      bag.ml = round1(bag.ml + added);
+      bag.lastClearHour = gameHours();
+    }
+    return round1(added);
+  }
+
+  /* 原版 swallow_cum() 之前调用：把口腔里这一发先记进胃部。
+   * 原版随后会清掉 mouth 并 +1 吞咽次数，所以这里不重复计数。 */
+  function captureSwallowed() {
+    var pc = V().pc;
+    if (!pc) return 0;
+    var pack = absorbParts('mouth');
+    if (!pack || !(pack.ml > 0)) return 0;
+    var added = stomachAddParts(pack.parts, pack.donor);
+    if (added > 0) log('吞下：' + round1(added) + ' ml 进入胃部。');
+    return added;
+  }
+
+  function stomachMl(s) {
+    return ensureStomachBag(s).ml;
+  }
+
+  function absorbStomach(startSide) {
+    var s = ensureState();
+    var bag = ensureStomachBag(s);
+    if (!(bag.ml > 0)) return 0;
+    var stored = 0;
+    var left = [];
+    bag.pool.forEach(function (e) {
+      var res = fillBagsAuto(e.ml, e.donor, {
+        flavor: e.flavor, special: e.special, specials: e.specials
+      }, startSide);
+      stored += res.stored;
+      if (res.remaining > 0.0001) {
+        left.push({
+          donor: e.donor, ml: round1(res.remaining),
+          flavor: e.flavor, special: e.special, specials: e.specials
+        });
+      }
+    });
+    bag.pool = left;
+    bag.ml = round1(left.reduce(function (sum, e) { return sum + e.ml; }, 0));
+    if (stored > 0) {
+      s.totalMl += stored;
+      log('胃部吸收：' + round1(stored) + ' ml 进入储精袋' +
+        (bag.ml > 0 ? '，剩余 ' + round1(bag.ml) + ' ml 留在胃里。' : '。'));
+    } else {
+      log('储精袋已满，胃里的精液暂时吸不进去。');
+    }
+    return round1(stored);
+  }
+
+  function processStomach(s) {
+    s = s || ensureState();
+    var bag = ensureStomachBag(s);
+    if (!(bag.ml > 0)) {
+      bag.lastClearHour = gameHours();
+      return 0;
+    }
+    var now = gameHours();
+    if (bag.lastClearHour == null || now < bag.lastClearHour) {
+      bag.lastClearHour = now;
+      return 0;
+    }
+    if (now - bag.lastClearHour >= STOMACH_CLEAR_HOURS) {
+      var lost = bag.ml;
+      bag.pool = [];
+      bag.ml = 0;
+      bag.lastClearHour = now;
+      log('胃部：吞下的精液在 ' + STOMACH_CLEAR_HOURS + ' 小时后清空（' + round1(lost) + ' ml）。');
+      return lost;
+    }
+    return 0;
+  }
+
+//__U301b hasCumAt__
+  function hasCumAt(loc) {
+    var pc = V().pc;
+    return !!(pc && pc.cum_covering && pc.cum_covering[loc]);
+  }
+
+//__U301c absorbLocLabel__
+  function absorbLocLabel(loc) {
+    return loc === 'chest' ? '前胸' : locLabel(loc);
   }
 
 //__U302 canAbsorb__
@@ -4682,6 +4837,7 @@
   function panelTabList(s) {
     var tabList = [['storage', '器官总览']];
     if (s.awakened) {
+      tabList.push(['absorb', '吸收']);
       if (s.essenceSeen || (Number(s.essence) || 0) >= 1) {
         tabList.push(['skills', '技能']);
         tabList.push(['active', '主动']);
@@ -4730,6 +4886,7 @@
     root.appendChild(content);
 
     if (S._panelTab === 'active') renderActivePage(content, s);
+    else if (S._panelTab === 'absorb') renderAbsorbPage(content, s);
     else if (S._panelTab === 'nourish') renderNourishPage(content, s);
     else if (S._panelTab === 'skills') renderSkillsPage(content, s);
     else if (S._panelTab === 'loadout') renderLoadoutPage(content, s);
@@ -4899,6 +5056,20 @@
     { id: 'nectarBody', label: '体质', open: true, list: NECTAR_BODY },
     { id: 'nectarFx', label: '爱液效果', open: true, list: NECTAR_FX }
   ];
+
+//__U325a NECTAR_CAT_LEARNED__
+  /* 女性图鉴分类 → s.learned 分类。图鉴靠「在肉鼎炼化过带这个 tag 的爱液」解锁，
+   * 也就是 s.learned 里有这一条；旧档只有 s.learned、没有 s.codex 时按它兜底。 */
+  var NECTAR_CAT_LEARNED = {
+    nectarFlavor: 'flavor',
+    nectarBody: 'body',
+    nectarFx: 'fx'
+  };
+  var NECTAR_LEARNED_CAT = {
+    flavor: 'nectarFlavor',
+    body: 'nectarBody',
+    fx: 'nectarFx'
+  };
 
 //__U326 SPECIAL_CODEX_CATS__
   var SPECIAL_CODEX_CATS = [
@@ -5164,6 +5335,11 @@
     var t = catId === 'body' ? 'body' : 'semen';
     return SPECIAL_TAGS.filter(function (x) { return x.type === t; })
       .map(function (x) { return { name: x.name, def: x, type: t }; });
+  }
+
+//__U338a nectarCodexHas__
+  function nectarCodexHas(catId, name) {
+    return codexList(catId).some(function (x) { return x.name === name; });
   }
 
 //__U339 codexRecord__
@@ -7464,7 +7640,7 @@
       secs: [
         { h: '未觉醒能做什么', p: [
           '面板从开局就能打开，但只有「器官总览」和「说明」两页。',
-          '器官图只画子宫底图与卵巢：储精袋、赏味袋隐藏，整张图不可点击；器官图下方的吸收区也不显示。',
+          '器官图只画子宫底图与卵巢：储精袋、赏味袋隐藏，整张图不可点击；觉醒后才会多出「吸收」页。',
           '器官图上方会显示「第一餐 精华 x / 10」，卵巢亮度按精华比例分 5 档。'
         ] },
         { h: '精华怎么涨', p: [
@@ -7555,9 +7731,9 @@
       id: 'absorb', title: '吸收与残留', sub: '等级、成本、体表爱液',
       secs: [
         { h: '吸收', p: [
-          '一张「可吸收液体」卡：原版残留（阴道 / 肛门 / 口腔 / 体表）与体表爱液。',
-          '只有一个「吸收」按钮：自动挑空位大的袋；装不下的部分留在原处。',
-          '体表爱液在女方高潮后 1 小时内有效。'
+          '觉醒后多出一个「吸收」页：所有能接精液的部位都列出来，左侧是 50×50 的部位名占位图。',
+          '每个部位一个「吸收」按钮；有精液且该部位已解锁才能点，没有精液时按钮是灰的。',
+          '体表爱液也在这一页；女方高潮后 1 小时内有效。'
         ] },
         { h: '吸收等级', p: [
           function () { return 'L2 肛门：' + absorbUnlockCost(2) + ' 精华，cap 10。'; },
@@ -7659,7 +7835,8 @@
         ] },
         { h: '图鉴', p: [
           '四块：男性（风味 / 体质 / 精液）、女性（风味 / 体质 / 爱液）、特殊液体、丹方。',
-          '没感知到的不进图鉴，未解锁显示 ？？？；特殊与丹方永远占位。'
+          '没感知到的不进图鉴，未解锁显示 ？？？；特殊与丹方永远占位。',
+          '女性三条要在肉鼎炼化过带该 tag 的爱液才收录。'
         ] },
         { h: '认证官', p: [
           '认证官解锁后可以给 NPC 认证；3C 卡上会显示「3C 认证」。',
@@ -8232,7 +8409,7 @@
 //__U424 renderBagsPage__
   function renderBagsPage(root, s) {
     syncBags(s);
-    /* 0.83.2：未觉醒也画器官总览（只做视觉），吸收区在下方单独隐藏。 */
+    /* 0.83.2：未觉醒也画器官总览（只做视觉）；吸收页觉醒后单独显示。 */
     /* 0.83.3：未觉醒时把第一餐进度放在器官图上方。 */
     if (!s.awakened) {
       var essCard = document.createElement('div');
@@ -8603,28 +8780,118 @@
     if (S._organSide === 'C') openCauldron(sideHost, s, showCauldronDetail);
     else if (S._organSide) openSide(sideHost, S._organSide, s, showDetail);
 
-    if (s.awakened) {
+  }
+
+//__U427a renderAbsorbPage__
+  function renderAbsorbPage(root, s) {
+    if (!s.awakened) { renderStoragePage(root, s); return; }
+    processStomach(s);
     var locBox = document.createElement('div');
     locBox.className = 'ccc-card';
     locBox.appendChild(makeHeader('可吸收液体'));
 
-    /* 原版残留（阴道 / 肛门 / 口腔 / 体表） */
-    var locs = currentLocations().filter(isAbsorbableLoc);
-    if (!locs.length) {
-      locBox.appendChild(makeNote('当前没有可吸收的精液残留。'));
-    } else {
-      locs.forEach(function (loc) {
-        var row = document.createElement('div');
-        row.className = 'ccc-row';
-        row.appendChild(makeSpan(locLabel(loc), 'ccc-row-name'));
-        if (canAbsorb(s, loc)) {
-          row.appendChild(makeButton('吸收', function () { absorbLocation(loc); refreshPanel(); }));
-        } else {
-          row.appendChild(makeSpan(absorbLockLabel(loc), 'ccc-locked'));
-        }
-        locBox.appendChild(row);
+    /* 所有部位常驻；只有真的有精液、且该部位已解锁时，吸收按钮才可用。 */
+    locBox.appendChild(makeNote('所有能接精液的部位都列在这里；有精液才能吸收。'));
+    var absorbList = document.createElement('div');
+    absorbList.className = 'ccc-absorb-list';
+
+    /* 胃部和其他部位一样，直接占一行。 */
+    (function () {
+      var bag = ensureStomachBag(s);
+      var has = bag.ml > 0;
+      var row = document.createElement('div');
+      row.className = 'ccc-absorb-row';
+      var thumb = document.createElement('div');
+      thumb.className = 'ccc-absorb-thumb';
+      var icons = S.succ && S.succ.stomachIcons;
+      var iconState = !has ? 'none' : (bag.ml >= 10 ? 'high' : 'low');
+      var src = icons && icons[iconState];
+      if (src) {
+        var img = document.createElement('img');
+        img.width = 50;
+        img.height = 50;
+        img.alt = '胃部';
+        img.src = src;
+        thumb.appendChild(img);
+      } else {
+        thumb.textContent = '胃部';
+      }
+      var main = document.createElement('div');
+      main.className = 'ccc-absorb-main';
+      var state = document.createElement('div');
+      state.className = 'ccc-absorb-state ' + (has ? 'has' : 'none');
+      state.textContent = has ? ('有精液 · ' + round1(bag.ml) + ' ml') : '无精液';
+      main.appendChild(state);
+      if (has) main.appendChild(makeNote('2 小时内不吸收会清空。'));
+      var actions = document.createElement('div');
+      actions.className = 'ccc-absorb-actions';
+      var btn = makeButton('吸收', function () {
+        if (!(ensureStomachBag(ensureState()).ml > 0)) return;
+        absorbStomach();
+        refreshPanel();
+      }, 'absorbStomach');
+      if (!has || s.storage.ml >= s.storage.cap) {
+        btn.disabled = true;
+        btn.classList.add('ccc-absorb-disabled');
+      }
+      actions.appendChild(btn);
+      main.appendChild(actions);
+      row.appendChild(thumb);
+      row.appendChild(main);
+      absorbList.appendChild(row);
+    })();
+
+    absorbLocations().forEach(function (loc) {
+      var has = hasCumAt(loc);
+      var unlocked = canAbsorb(s, loc);
+      var ml = has ? absorbParts(loc).ml : 0;
+
+      var row = document.createElement('div');
+      row.className = 'ccc-absorb-row';
+
+      var thumb = document.createElement('div');
+      thumb.className = 'ccc-absorb-thumb';
+      var iconState = !has ? 'none' : (ml >= 10 ? 'high' : 'low');
+      var iconSrc = absorbIconFor(loc, iconState);
+      if (iconSrc) {
+        var img = document.createElement('img');
+        img.width = 50;
+        img.height = 50;
+        img.alt = absorbLocLabel(loc);
+        img.src = iconSrc;
+        thumb.appendChild(img);
+      } else {
+        thumb.textContent = absorbLocLabel(loc);
+      }
+
+      var main = document.createElement('div');
+      main.className = 'ccc-absorb-main';
+
+      var state = document.createElement('div');
+      state.className = 'ccc-absorb-state ' + (has ? 'has' : 'none');
+      state.textContent = has ? ('有精液 · ' + round1(ml) + ' ml') : '无精液';
+      if (has && !unlocked) state.textContent += ' · ' + absorbLockLabel(loc);
+      main.appendChild(state);
+
+      var actions = document.createElement('div');
+      actions.className = 'ccc-absorb-actions';
+      var btn = makeButton('吸收', function () {
+        if (!hasCumAt(loc) || !canAbsorb(ensureState(), loc)) return;
+        absorbLocation(loc);
+        refreshPanel();
       });
-    }
+      if (!has || !unlocked) {
+        btn.disabled = true;
+        btn.classList.add('ccc-absorb-disabled');
+      }
+      actions.appendChild(btn);
+      main.appendChild(actions);
+
+      row.appendChild(thumb);
+      row.appendChild(main);
+      absorbList.appendChild(row);
+    });
+    locBox.appendChild(absorbList);
 
     /* 0.66.0：体表爱液从「宫腔」卡搬来；这里和精液残留一起当「液体」处理。 */
     dryNectarBody(s);
@@ -8646,7 +8913,6 @@
       });
     }
     root.appendChild(locBox);
-    }
   }
 
 //__U425 renderActivePage__
@@ -8962,7 +9228,8 @@
     head.className = 'ccc-card';
     head.appendChild(makeHeader('图鉴'));
     head.appendChild(makeNote('男性的风味与精液，女性的爱液与体质。' +
-      '风味靠「风味感知」闻到或直接品尝；体质 / 精液效果要对应的感知，否则不进图鉴。'));
+      '男性：风味靠「风味感知」闻到或直接品尝，体质 / 精液效果要对应的感知；' +
+      '女性：风味 / 体质 / 爱液效果要在肉鼎炼化过带该 tag 的爱液才会收录。'));
     root.appendChild(head);
     renderCodexBody(root, s);
   }
@@ -8984,8 +9251,8 @@
     head.appendChild(bar);
     root.appendChild(head);
 
-    /* 0.49.0：图鉴分成男性 / 女性两大块。男性沿用原来的解锁机制，
-     * 女性这一版没有任何获得途径，所以整块直接可见、不参与进度。 */
+    /* 0.49.0：图鉴分成男性 / 女性两大块。
+     * 男性沿用「感知 / 品尝」解锁；女性按「肉鼎炼化过带该 tag 的爱液」解锁（本版起）。 */
     root.appendChild(codexGroupHeader('男性 NPC 图鉴总览', '风味 · 体质 · 精液效果'));
     CODEX_CATS.forEach(function (cat) {
       root.appendChild(buildCodexSection(cat, s, store));
@@ -9210,33 +9477,64 @@
 //__U440 buildNectarCodexSection__
   function buildNectarCodexSection(cat, s, store) {
     var list = codexList(cat.id);
+    var lcat = NECTAR_CAT_LEARNED[cat.id];
+    var bucket = store[cat.id] || (store[cat.id] = {});
+
+    function learnedOf(name) {
+      if (!lcat) return null;
+      var arr = (s.learned && s.learned[lcat]) || [];
+      for (var i = 0; i < arr.length; i++) {
+        if (arr[i] && arr[i].name === name) return arr[i];
+      }
+      return null;
+    }
+
+    /* 解锁 = 在肉鼎炼化过带这个 tag 的爱液。新档走 s.codex（有收录天数），
+     * 旧档只有 s.learned，就按 s.learned 兜底，避免老玩家被反锁。 */
+    function recOf(name) {
+      var rec = bucket[name];
+      var lr = learnedOf(name);
+      if (rec) {
+        if (!rec.from && lr) rec.from = lr.from;
+        return rec;
+      }
+      return lr ? { n: 1, day: null, from: lr.from } : null;
+    }
+
+    var knownCount = list.filter(function (x) { return !!recOf(x.name); }).length;
 
     var card = document.createElement('div');
     card.className = 'ccc-card ccc-codex-card-female';
-    card.appendChild(makeHeader(cat.label + '　' + list.length + ' 条'));
-    card.appendChild(makeNote('这些条目在「赋相」装配后才会对主角生效；NPC 身上只做展示。'));
+    card.appendChild(makeHeader(cat.label + '　' + knownCount + ' / ' + list.length));
+    card.appendChild(makeNote('炼化过带该 tag 的爱液才收录 · 赋相装配后生效。'));
 
     var detail = document.createElement('div');
     detail.className = 'ccc-donor-detail';
     detail.style.display = 'none';
     var cards = [];
 
-    function select(item, el) {
+    function select(item, el, rec) {
       capturePanelScroll();
       cards.forEach(function (x) { x.classList.toggle('selected', x === el); });
       detail.innerHTML = '';
       var title = document.createElement('div');
       title.className = 'ccc-donor-title';
-      title.textContent = item.name;
+      title.textContent = rec ? item.name : '？？？';
       detail.appendChild(title);
 
-      var big = document.createElement('div');
-      nectarFxPaint(big, item.name, cat.id, true);
-      detail.appendChild(big);
+      if (!rec) {
+        detail.appendChild(makeNote('还没在肉鼎里炼化过带这个 tag 的爱液。'));
+      } else {
+        var big = document.createElement('div');
+        nectarFxPaint(big, item.name, cat.id, true);
+        detail.appendChild(big);
 
-      var eff = nectarTagText(item.name);
-      if (eff) detail.appendChild(makeNote('效果：' + eff));
-      detail.appendChild(makeNote(cat.label + ' · 赋相装配后生效'));
+        var eff = nectarTagText(item.name);
+        if (eff) detail.appendChild(makeNote('效果：' + eff));
+        detail.appendChild(makeNote('来源：' + (rec.from || '肉鼎') +
+          (rec.day != null ? ' · 首次收录第 ' + rec.day + ' 天' : '')));
+        detail.appendChild(makeNote(cat.label + ' · 赋相装配后生效'));
+      }
       detail.style.display = 'block';
       restorePanelScroll();
     }
@@ -9244,25 +9542,32 @@
     var grid = document.createElement('div');
     grid.className = 'ccc-codex-grid';
     list.forEach(function (item) {
+      var rec = recOf(item.name);
+      var known = !!rec;
+
       var el = document.createElement('div');
-      el.className = 'ccc-codex-card ccc-codex-card-nectar';
+      el.className = 'ccc-codex-card ccc-codex-card-nectar' + (known ? '' : ' unknown');
       el.tabIndex = 0;
-      el.title = item.name;
+      el.title = known ? item.name : '未解锁';
       el.setAttribute('data-ccc-key', 'codex:' + cat.id + ':' + item.def.id);
 
       var sw = document.createElement('span');
-      nectarFxPaint(sw, item.name, cat.id, false);
+      if (known) {
+        nectarFxPaint(sw, item.name, cat.id, false);
+      } else {
+        sw.className = 'ccc-codex-fx codex-unknown';
+      }
       el.appendChild(sw);
 
       var info = document.createElement('div');
       info.className = 'ccc-codex-info';
-      info.appendChild(makeSpan(item.name, 'ccc-codex-name'));
-      info.appendChild(makeSpan(cat.label, 'ccc-codex-sub'));
+      info.appendChild(makeSpan(known ? item.name : '？？？', 'ccc-codex-name'));
+      info.appendChild(makeSpan(known ? cat.label : '未解锁', 'ccc-codex-sub'));
       el.appendChild(info);
 
-      el.addEventListener('click', function () { noteScrollAnchor(el); select(item, el); });
+      el.addEventListener('click', function () { noteScrollAnchor(el); select(item, el, rec); });
       el.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(item, el); }
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); select(item, el, rec); }
       });
 
       cards.push(el);
@@ -11486,6 +11791,20 @@
       return ret;
     };
 
+    /* 主角选择「吞下」时，先把口腔里这一发记进胃部；原版随后清口腔并计吞咽次数。 */
+    try {
+      if (typeof Person.prototype.swallow_cum === 'function' && !Person.prototype.__cccSwallowPatched) {
+        var origSwallow = Person.prototype.swallow_cum;
+        Person.prototype.swallow_cum = function () {
+          try {
+            if (this && this.is_pc) captureSwallowed();
+          } catch (e) { console.error('[CCC] swallow capture', e); }
+          return origSwallow.apply(this, arguments);
+        };
+        Person.prototype.__cccSwallowPatched = true;
+      }
+    } catch (e) { console.error('[CCC] swallow patch', e); }
+
     installEncounterPatch();
     installActPatch();
 
@@ -11649,6 +11968,10 @@
 
   S.debug.absorbNectarBody = absorbNectarBody;
 
+  S.debug.absorbLocations = absorbLocations;
+
+  S.debug.hasCumAt = hasCumAt;
+
   S.debug.loadoutPanel = function (host) { renderLoadoutPage(host, ensureState()); };
 
   S.debug.tryRefine = tryRefine;
@@ -11779,7 +12102,7 @@
       var p = npcFemaleProfile(name);
       if (!p) return null;
       recoverNpc(p);
-      return { cap: p.cap, cur: p.cur, rec: p.rec };
+      return { cap: p.cap, cur: p.cur };
     },
     /* 通用：按 2 小时一跳结算任一 NPC（男性 / 女性都能测） */
 
@@ -11811,6 +12134,24 @@
       renderStoragePage(root || document.createElement('div'), ensureState());
       return root;
     };
+
+  S.debug.renderAbsorb = function (root) {
+      // 测试用：吸收页
+      renderAbsorbPage(root || document.createElement('div'), ensureState());
+      return root;
+    };
+
+  S.debug.stomachMl = function () { return stomachMl(ensureState()); };
+
+  S.debug.addStomach = function (ml, donor) {
+      return stomachAddParts([{ ml: ml, donor: donor || '调试NPC' }]);
+    };
+
+  S.debug.captureSwallow = function () { return captureSwallowed(); };
+
+  S.debug.absorbStomach = function () { return absorbStomach(); };
+
+  S.debug.processStomach = function () { return processStomach(ensureState()); };
 
   S.debug.renderSkills = function (root) {
       renderSkillsPage(root || document.createElement('div'), ensureState());
@@ -12019,6 +12360,8 @@
 
   CORE.passage.push({ id: 'succ.ovaries', fn: processOvaries });
 
+  CORE.passage.push({ id: 'succ.stomach', fn: processStomach });
+
   CORE.passage.push({ id: 'succ.soak', fn: applySoak });
 
   CORE.passage.push({ id: 'succ.sidebar', fn: updateSidebar });
@@ -12134,6 +12477,15 @@
     absorbLocation: absorbLocation,
     absorbLockLabel: absorbLockLabel,
     absorbNectarBody: absorbNectarBody,
+    absorbLocations: absorbLocations,
+    ensureStomachBag: ensureStomachBag,
+    stomachMl: stomachMl,
+    stomachAddParts: stomachAddParts,
+    captureSwallowed: captureSwallowed,
+    absorbStomach: absorbStomach,
+    processStomach: processStomach,
+    hasCumAt: hasCumAt,
+    absorbLocLabel: absorbLocLabel,
     absorbParts: absorbParts,
     absorbUnlockCost: absorbUnlockCost,
     activeTagLocations: activeTagLocations,
@@ -12418,6 +12770,7 @@
     pcNectarLevelOf: pcNectarLevelOf,
     pcNectarRecover: pcNectarRecover,
     pcNectarRecoverStep: pcNectarRecoverStep,
+    pcNectarRateBonus: pcNectarRateBonus,
     pcOrgasmCount: pcOrgasmCount,
     pcSkillLevel: pcSkillLevel,
     pcStamCost: pcStamCost,
@@ -12463,6 +12816,7 @@
     renderNewSkillsPage: renderNewSkillsPage,
     renderNourishPage: renderNourishPage,
     renderSkillsPage: renderSkillsPage,
+    renderAbsorbPage: renderAbsorbPage,
     renderStoragePage: renderStoragePage,
     renderWombSide: renderWombSide,
     requestBagUpgrade: requestBagUpgrade,
@@ -12571,7 +12925,9 @@
     wipeCauldronContents: wipeCauldronContents,
     wombToCauldron: wombToCauldron
   };
-  S.succ.version = '0.84.0';
+  S.succ.version = '0.86.0';
+  S.version = '0.86.0';
+  S.cccVersion = '0.86.0';
   S.succ.loaded = true;
   S.loaded.succ = true;
   core.mount('succ');

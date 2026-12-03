@@ -1,4 +1,4 @@
-/* CCC-Succubus v0.84.0 — 魅魔面板 / 器官 / 技能 / 肉鼎（由 0.83.7 单体 ccc.css 拆出，不要手改） */
+/* CCC-Succubus v0.85.0 — 魅魔面板 / 器官 / 技能 / 肉鼎（由 0.83.7 单体 ccc.css 拆出，不要手改） */
 /* ================= 图鉴 ================= */
 
 .ccc-codex-bar {
@@ -1155,10 +1155,15 @@
   letter-spacing: 0.04em;
 }
 
-/* 女性图鉴卡片：常亮，不走「未收录」样式 */
+/* 女性图鉴卡片：炼化过才亮；没炼过的走「未解锁」虚线样式 */
 .ccc-codex-card-female { border-color: rgba(150, 140, 255, 0.28); }
 .ccc-codex-card-nectar .ccc-codex-name { color: #ddd0ff; }
 .ccc-codex-card-nectar .ccc-codex-sub { color: #9d92c8; }
+.ccc-codex-card-nectar.unknown .ccc-codex-name {
+  color: rgba(221, 208, 255, 0.45);
+  letter-spacing: 0.08em;
+}
+.ccc-codex-card-nectar.unknown .ccc-codex-sub { color: rgba(157, 146, 200, 0.6); }
 .ccc-codex-fx-female { background: #141024; }
 .ccc-codex-fx-big.ccc-codex-fx-female { position: relative; }
 
@@ -1194,6 +1199,8 @@
 .ccc20 .ccc-codex-card-nectar { border-color: rgba(150, 140, 255, 0.22); }
 .ccc20 .ccc-codex-card-nectar .ccc-codex-name { color: var(--text); }
 .ccc20 .ccc-codex-card-nectar .ccc-codex-sub { color: var(--text3); }
+.ccc20 .ccc-codex-card-nectar.unknown .ccc-codex-name { color: var(--text3); }
+.ccc20 .ccc-codex-card-nectar.unknown .ccc-codex-sub { color: var(--text3); }
 
 /* ---- 0.55.0 液体图鉴 ---------------------------------------------------
  * 三种材质和器官图里一一对应：普通精液 = 白底 + 黄块；
@@ -1488,4 +1495,25 @@
 /* 0.76.0：原版手机里的 3C 图标（img 版本，避免 div 背景没有高度） */
 #ccc-phone-entry .phone-icon-img { width: 64px; height: 64px; border-radius: 14px; display: block; margin: 0 auto; }
 #ccc-phone-entry .phone-icon { cursor: pointer; }
+
+/* 0.85.0：可吸收液体 —— 所有部位常驻，左侧 50×50 部位名占位图 */
+.ccc-absorb-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.ccc-absorb-row { display: flex; align-items: center; gap: 8px; padding: 6px 7px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.025); }
+.ccc-absorb-thumb { width: 50px; height: 50px; flex: 0 0 50px; border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 182, 210, 0.08);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 10px; line-height: 1.25; color: #f0c9d8; overflow: hidden; }
+.ccc-absorb-thumb img { display: block; width: 50px; height: 50px; object-fit: contain; }
+.ccc-absorb-main { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ccc-absorb-state { font-size: 0.78em; line-height: 1.35; color: #b9a3b1; }
+.ccc-absorb-state.has { color: #8fe0b0; }
+.ccc-absorb-state.none { color: #6f696f; }
+.ccc-absorb-actions { flex: 0 0 auto; }
+.ccc-absorb-actions .ccc-btn { font-size: 0.78em; padding: 0.25em 0.55em; }
+.ccc-absorb-actions .ccc-btn.ccc-absorb-disabled { opacity: 0.35; cursor: not-allowed; }
+
+@media (max-width: 420px) {
+  .ccc-absorb-main { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
 

@@ -1,14 +1,14 @@
 {
-  "name": "CCC-3C",
-  "version": "0.86.1",
+  "name": "CCC-Core",
+  "version": "0.1.4",
   "styleFileList": [
-    "css/3c.css"
+    "css/core.css"
   ],
   "scriptFileList": [
-    "js/app.js"
+    "js/core.js"
   ],
   "scriptFileList_inject_early": [
-    "js/app.js"
+    "js/core.js"
   ],
   "tweeFileList": [],
   "imgFileList": [],
@@ -16,10 +16,6 @@
     {
       "modName": "ModLoader",
       "version": "^2.0.0"
-    },
-    {
-      "modName": "CCC-Core",
-      "version": "^0.1.1"
     }
   ]
 }

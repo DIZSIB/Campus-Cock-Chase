@@ -181,6 +181,7 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
 .ccc-find-likegrid.extra .ccc-find-like { border-style: dashed; color: #c9c2c8; }
 .ccc-find-likegrid.extra .ccc-find-like.on { border-style: solid; color: #f5c56b; }
 .ccc-find-actions { display: flex; gap: 0.5em; justify-content: center; margin-top: 0.5em; }
+.ccc-find-actions .ccc-btn:disabled { opacity: .45; cursor: not-allowed; }
 .ccc-find-back { margin-bottom: 0.5em; }
 .ccc-find-post .tt { font-size: 1em; color: #ffd6ea; margin: 0.1em 0 0.35em; font-weight: 700; }
 .ccc-find-post .body { white-space: pre-wrap; font-size: 0.82em; color: #c8b2c0; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 6px; padding: 0.55em; margin-bottom: 0.5em; line-height: 1.7; }
@@ -692,4 +693,15 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
 .ccc-guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5em, 1fr)); gap: 0.6em; margin-top: 0.6em; }
 .ccc-guide-topic { border: 1px solid rgba(255, 127, 191, 0.25); border-radius: 10px; padding: 0.6em 0.7em; cursor: pointer; background: rgba(255, 255, 255, 0.03); min-width: 0; }
 .ccc-guide-topic:hover { border-color: rgba(255, 127, 191, 0.55); background: rgba(255, 127, 191, 0.06); }
+
+/* 0.86.1：弹窗挂进 ModernUtility 的手机 <dialog> 里（top layer），
+ * 不再靠 body 上的 z-index 和手机抢层级。 */
+.ccc-consent-doc-back.ccc-in-phone,
+.ccc20-notice-back.ccc-in-phone,
+.ccc-call-back.ccc-in-phone,
+.ccc-pc-comment-back.ccc-in-phone { position: absolute; inset: 0; }
+.ccc-in-phone .ccc20-notice,
+.ccc-in-phone .ccc-consent-doc,
+.ccc-in-phone .ccc-call { width: calc(100% - 24px); max-width: 100%; max-height: calc(100% - 16px); }
+.ccc-in-phone .ccc-pc-comment-box { max-width: 100%; }
 

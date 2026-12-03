@@ -45,6 +45,7 @@
   var personBody = core._.personBody;
   var refreshNectarProfile = core._.refreshNectarProfile;
   var round1 = core._.round1;
+  var roundDisplayNumbers = core._.roundDisplayNumbers;
   var SPECIAL_TAGS = core._.SPECIAL_TAGS;
   var turnonLabel = core._.turnonLabel;
   var TURNON_CN = core._.TURNON_CN;
@@ -188,11 +189,11 @@
       var crit = nourishOvaryCrit() && State.random() < 0.10;
       if (crit) gain *= 2;
       gain = Math.min(gain, Math.max(0, s.essenceCap - s.essence));
-      gain = Math.round(gain * 10) / 10;
+      gain = Math.round(gain);
       if (gain > 0) {
-        s.essence += gain;
+        s.essence = Math.min(s.essenceCap, Math.round((Number(s.essence) || 0) + gain));
           s.essenceSeen = true;
-        log('卵巢转化：' + converted.toFixed(1) + ' ml → 精华 +' + gain.toFixed(1) +
+        log('卵巢转化：' + converted.toFixed(1) + ' ml → 精华 +' + gain +
           (crit ? '（暴击 ×2）' : '') + '。');
       }
       s.lastOvaryGain = gain;
@@ -1974,7 +1975,7 @@
     (e.fx || []).forEach(function (x) { applyTagStat(x.stat, x.amount); });
     if (e.essence) {
       var st = ensureState();
-      st.essence = Math.min(st.essenceCap, (Number(st.essence) || 0) + e.essence);
+      st.essence = Math.min(st.essenceCap, Math.round((Number(st.essence) || 0) + (Number(e.essence) || 0)));
     }
     if (e.afterglowHours) ensureState().afterglowUntil = gameHours() + e.afterglowHours;
     try { log('「' + name + '」：' + e.text + '。'); } catch (err) { }
@@ -3584,7 +3585,7 @@
       if (enc) enc._cccMealGain = true;
 
       var cap0 = Math.max(1, Number(s.essenceCap) || 10);
-      s.essence = Math.min(cap0, round1((Number(s.essence) || 0) + 2));
+      s.essence = Math.min(cap0, Math.round((Number(s.essence) || 0) + 2));
       s.essenceSeen = true;
       if (s.essence >= cap0) {
         s.awakeningPending = true;
@@ -4296,7 +4297,7 @@
       s.bagStage = 3;
       s.essenceSeen = true;
       s.essenceCap = 100;
-      s.essence = Math.max(Number(s.essence) || 0, 100);
+      s.essence = Math.max(Math.round(Number(s.essence) || 0), 100);
       s.bagUpgrades = { taste: 2, nourish: 2, tag: 2 };
       s.taste.unlocked = true;
       s.nourishBag.unlocked = true;
@@ -4359,7 +4360,7 @@
     section('一 · 常用资源');
     btn('解锁全部技能', unlockAllSkills);
     btn('精华 +10', function () { s.essence = Math.min(s.essenceCap, (Number(s.essence) || 0) + 10); s.essenceSeen = true; log('调试：精华 +10。'); });
-    btn('精华 +50', function () { s.essence = round1((Number(s.essence) || 0) + 50); s.essenceSeen = true; log('调试：精华 +50。'); });
+    btn('精华 +50', function () { s.essence = Math.min(s.essenceCap, Math.round((Number(s.essence) || 0) + 50)); s.essenceSeen = true; log('调试：精华 +50。'); });
     btn('精华填满', function () { s.essence = s.essenceCap; s.essenceSeen = true; log('调试：精华已填满。'); });
     btn('精华清零', function () { s.essence = 0; log('调试：精华清零（页面不会消失）。'); });
     btn('推进 24 小时', function () {
@@ -4385,7 +4386,7 @@
       s.lastOvaryTick = gameHours() - 1;
       var ml = processOvaries();
       log('调试：卵巢快进 1 小时，转化 ' + ml.toFixed(1) + ' ml → 精华 +' +
-        (Number(s.lastOvaryGain) || 0).toFixed(1) + '。');
+        (Math.round(Number(s.lastOvaryGain) || 0)) + '。');
     });
 
     /* ===== 二 · 成长与梦 ===== */
@@ -4983,6 +4984,8 @@
     closeRow.appendChild(makeButton('关闭', function () { Dialog.close(); }));
     root.appendChild(closeRow);
 
+    /* 面板里所有玩家可见的数字统一四舍五入到整数；内部 ml 不变。 */
+    roundDisplayNumbers(root);
   }
 
 //__U308 openPanel__
@@ -7652,6 +7655,7 @@
       }
       row.appendChild(makeButton('取消', function () { closePop(); }, 'loadout:cancel'));
       popBox.appendChild(row);
+      roundDisplayNumbers(popBox);
       pop.style.display = 'flex';
     }
 
@@ -10863,7 +10867,7 @@
         /* 2026-12-03：未觉醒也开面板——开局就能看器官图、第一餐进度和「说明」教程。 */
         el.innerHTML =
           '<div class="ccc-side-line ccc-side-muted">' + pendingLine + '</div>' +
-          '<div class="ccc-side-line ccc-side-muted">第一餐：精华 ' + round1(Number(s.essence) || 0) + ' / ' + essCap0 + '</div>' +
+          '<div class="ccc-side-line ccc-side-muted">第一餐：精华 ' + Math.round(Number(s.essence) || 0) + ' / ' + essCap0 + '</div>' +
           '<div class="ccc-live-sep"><i>◆</i></div>' +
           '<div class="ccc-side-actions">' +
           '<button type="button" class="ccc-side-btn ccc-main-btn">魅魔面板</button>' +
@@ -11544,11 +11548,21 @@
 //__U506 stamPartnerNames__
   function stamPartnerNames(enc) {
     var names = [];
+    var watchers = {};
+    function noteWatcher(x) {
+      var n = x && (x.person || x.name) || (typeof x === 'string' ? x : '');
+      if (n) watchers[String(n)] = true;
+    }
+    try {
+      var wl = enc && enc.witnesses;
+      if (Array.isArray(wl)) wl.forEach(noteWatcher);
+      else if (wl) noteWatcher(wl);
+    } catch (e) { watchers = {}; }
     if (enc && typeof enc.partners === 'function') {
       try {
         (enc.partners() || []).forEach(function (p) {
           var n = p && (p.person || p.name) || '';
-          if (n && n !== 'PC' && names.indexOf(n) < 0) names.push(n);
+          if (n && n !== 'PC' && !watchers[n] && names.indexOf(n) < 0) names.push(n);
         });
       } catch (e) { names = []; }
       return names;
@@ -11558,7 +11572,7 @@
     for (var i = 1; i <= 8; i++) {
       var pp = v['partner' + i];
       var nn = pp && (pp.person || pp.name) || '';
-      if (nn && nn !== 'PC' && names.indexOf(nn) < 0) names.push(nn);
+      if (nn && nn !== 'PC' && !watchers[nn] && names.indexOf(nn) < 0) names.push(nn);
     }
     return names;
   }
@@ -11746,7 +11760,7 @@
 
 //__U512 DRAIN_LINES__
   var DRAIN_LINES = [
-    '他抖了一下，再也射不出东西。可你还没放过他——剩下的，你自己去拿。',
+    '他抖了一下，再也射不出东西。可你还没放过他。',
     '他被榨空了，连腿都在抖。你把最后那点也刮干净，一滴没剩。',
     '他求你别再动了。你只是收紧了一下，把最后那点也吸了出来。'
   ];
@@ -11767,17 +11781,13 @@
 
 //__U512e FEMALE_DRAIN_LINES__
   var FEMALE_DRAIN_LINES = [
-    '她最后那点爱液全落在你身上，热热地顺着往下淌。',
-    '她连最后一点也喷了出来，溅在你皮肤上，一滴没剩。',
-    '你收紧手，她把剩下的全都交了出来，落了你一身。'
+    '她抖了一下，完全没有力气了。可你还没放过她。',
+    '她的体力见底了，连腿都在抖。你则进行最后的冲锋',
+    '她求你别再动了。你只是稍微使劲了一下，她随即没了动静。'
   ];
 
 //__U512f FEMALE_EMPTY_LINES__
-  var FEMALE_EMPTY_LINES = [
-    '她已经空了，连最后一点爱液都没剩下。',
-    '她软在你身上喘，什么也喷不出来了。',
-    '她里面空得像被洗过，只剩下还在发抖的余韵。'
-  ];
+  var FEMALE_EMPTY_LINES = EMPTY_DRAIN_LINES.map(function (x) { return x.replace(/他/g, '她'); });
 
 //__U512h OTHER_DRAIN_LINES__
   var OTHER_DRAIN_LINES = [
@@ -12752,6 +12762,7 @@
     DANFANG_USES: DANFANG_USES,
     DONUT_COLORS: DONUT_COLORS,
     DRAIN_LINES: DRAIN_LINES,
+    FEMALE_DRAIN_LINES: FEMALE_DRAIN_LINES,
     ENC_STAM_NPC: ENC_STAM_NPC,
     ENC_STAM_PC: ENC_STAM_PC,
     FAKE_HOURS_MIN: FAKE_HOURS_MIN,
@@ -13269,9 +13280,8 @@
     wipeCauldronContents: wipeCauldronContents,
     wombToCauldron: wombToCauldron
   };
-  S.succ.version = '0.86.1';
-  S.version = '0.86.1';
-  S.cccVersion = '0.86.1';
+  S.succ.version = '0.86.2';
+  S.version = '0.86.2';
   S.succ.loaded = true;
   S.loaded.succ = true;
   core.mount('succ');

@@ -1,5 +1,8 @@
-/* CCC-Core v0.1.0 — auto-split from 0.83.7 by tools/_gen_split.js
- * 命名空间 / 状态根 / 通用工具 / 安装引导 / 手机壳 / 兼容门面。不要手改。 */
+/* CCC-Core v0.1.4 — auto-split from 0.83.7 by tools/_gen_split.js
+ * 命名空间 / 状态根 / 通用工具 / 安装引导 / 手机壳 / 通用 App 外壳（AppKit）/ 兼容门面。
+ * 0.1.2：把「手机 App 外壳」提到 Core（S.core.app），内容包只写自己的页面，不再各自复制壳。
+ * 0.1.3：AppKit 补 person/pencil 图标、profile/statcard/tags 组件，并让图标支持直接传 SVG path。
+ * 0.1.4：好恶层补「主角自身 15 项特征」检测（CORE.taste.pcTraits），3F 不再依赖 3C 的私有实现。 */
 (function () {
   'use strict';
   if (window.CCC && window.CCC.core) return;
@@ -114,25 +117,36 @@
 //__U8 ensureState__
   function ensureState() {
     var v = V();
-    var targetVersion = S.cccVersion || null;
+    var targetVersion = S.core.version || null;
     /* schema 不符：旧结构无法安全解释，保留原来的硬重置。 */
     if (!v.ccc || v.ccc.schema !== SCHEMA) {
       v.ccc = freshState();
-      if (targetVersion) v.ccc.modVersion = targetVersion;
+      if (targetVersion) {
+        v.ccc.coreVersion = targetVersion;
+        v.ccc.modVersion = targetVersion;
+      }
+      /* 0.1.2：刚建好的状态也要跑一遍内容包的归一，否则「第一次 ensureState」
+         返回的对象里没有 s.app3f 这类子状态（AppKit / 3F 会踩到）。 */
+      coreRun(CORE.normalize, [v.ccc]);
       return v.ccc;
     }
     var s = v.ccc;
 
-    /* 0.86：版号不同时清空 CCC 状态，但不动本体存档。
-     * 只改版号、不改 schema 的更新也会走这里，避免玩家必须开新档。
-     * 目标版本由 Succubus / 3C 包在加载末尾写入 S.cccVersion。 */
-    if (targetVersion && s.modVersion !== targetVersion) {
+    /* 0.86.2：只有 Core 版本变化才清空 CCC 状态；魅魔 / 3C 的版本不再参与。
+     * 老档没有 coreVersion 时只认领当前 Core 版本，不重置，避免机制切换多清一次。
+     * 内容包自己的结构变化靠 ensureState 末尾的默认值 / 迁移兜。 */
+    if (targetVersion && s.coreVersion == null) {
+      s.coreVersion = targetVersion;
+      if (s.modVersion == null) s.modVersion = targetVersion;
+    } else if (targetVersion && s.coreVersion !== targetVersion) {
       try {
-        console.warn('[CCC] mod version changed ' + (s.modVersion || '?') +
+        console.warn('[CCC] core version changed ' + (s.coreVersion || '?') +
           ' -> ' + targetVersion + '；CCC 状态已重置。');
       } catch (e) { }
       v.ccc = freshState();
+      v.ccc.coreVersion = targetVersion;
       v.ccc.modVersion = targetVersion;
+      coreRun(CORE.normalize, [v.ccc]);
       return v.ccc;
     }
     if (targetVersion && s.modVersion == null) s.modVersion = targetVersion;
@@ -197,6 +211,9 @@
     if (!s.storage || typeof s.storage !== 'object') s.storage = { pool: [], ml: 0, cap: 20 };
     if (s.essence == null) s.essence = 0;
     if (s.essenceCap == null) s.essenceCap = 10;
+    /* 精华只存整数：旧档的 2.000000000000000001 / 2.2 这类值统一四舍五入。 */
+    s.essence = Math.max(0, Math.round(Number(s.essence) || 0));
+    s.essenceCap = Math.max(1, Math.round(Number(s.essenceCap) || 10));
     if (s.essenceCap < s.essence) s.essenceCap = s.essence;
     if (!s.unlocks || typeof s.unlocks !== 'object') s.unlocks = { anal: false, swallow: false, body: false };
     if (s.unlocks.anal == null) s.unlocks.anal = false;
@@ -331,15 +348,53 @@
     return s;
   }
 
+//__U9a roundDisplayText__
+  /* 只改显示：把文本里的小数四舍五入成整数。
+   * 内部 ml / 恢复率 / 转化率仍保留小数，避免机制每次取整产生漂移。 */
+  function roundDisplayText(text) {
+    return String(text == null ? '' : text).replace(/(^|[^\d.])(\d+)\.(\d+)(?![\d.])/g,
+      function (m, pre, a, b) {
+        var n = Number(a + '.' + b);
+        return pre + (isFinite(n) ? String(Math.round(n)) : a + '.' + b);
+      });
+  }
+
+//__U9b roundDisplayNumbers__
+  function roundDisplayNumbers(root) {
+    if (!root) return root;
+    function walk(node) {
+      if (!node) return;
+      if (node.nodeType === 3) {
+        var oldText = node.nodeValue;
+        var newText = roundDisplayText(oldText);
+        if (newText !== oldText) node.nodeValue = newText;
+        return;
+      }
+      if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return;
+      if (node.nodeType !== 1) {
+        var all = node.childNodes || [];
+        for (var j = 0; j < all.length; j++) walk(all[j]);
+        return;
+      }
+      var tag = String(node.tagName || '').toLowerCase();
+      if (tag === 'script' || tag === 'style' || tag === 'textarea' || tag === 'input') return;
+      var kids = node.childNodes || [];
+      for (var i = 0; i < kids.length; i++) walk(kids[i]);
+    }
+    walk(root);
+    return root;
+  }
+
 //__U9 log__
   function log(msg) {
     try {
       var s = ensureState();
       var v = V();
       var t = (v.gameday || 0) + 'D ' + (v.hour || 0) + ':' + String(v.minute || 0).padStart(2, '0');
-      s.log.push({ t: t, msg: String(msg) });
+      var shown = roundDisplayText(msg);
+      s.log.push({ t: t, msg: shown });
       if (s.log.length > 80) s.log.shift();
-      console.log('[CCC] ' + msg);
+      console.log('[CCC] ' + shown);
     } catch (e) {
       console.error('[CCC] log failed', e);
     }
@@ -836,6 +891,7 @@
         s.armed = true;
         log('已进入正式游戏，觉醒检测已启用。');
       }
+      courseTick(false);
       setTimeout(function () { coreRun(CORE.passage); worldTick(); }, 0);
     } catch (e) {
       console.error('[CCC] onPassageEnd failed', e);
@@ -998,8 +1054,10 @@
   function install() {
     if (window.__cccInstalled) return true;
     if (!coreInstallReady()) return false;
-    /* 拆包后 Core 先加载：至少等一个功能包挂载再装，否则会只装 Core 的钩子。 */
-    if (!CORE.mounted.succ && !CORE.mounted.app) return false;
+    /* 拆包后 Core 先加载：至少等一个功能包挂载再装，否则会只装 Core 的钩子。
+       课程内容包也算功能包；3F（f3）是独立内容包，同样算数。
+       另外存档里若已有失效课名，即使没挂载也要装（为了清洗）。 */
+    if (!CORE.mounted.succ && !CORE.mounted.app && !CORE.mounted.f3 && !CORE.mounted.course && !courseNeedsRepair()) return false;
 
     var allDone = true;
     for (var i = 0; i < CORE.install.length; i++) {
@@ -1010,6 +1068,10 @@
       if (ok) h.done = true; else allDone = false;
     }
     if (!allDone) return false;
+
+    /* 选课：必须赶在 <<initgame>> 世界生成之前把课程写进 setup.School，
+       顺带给老存档补教授 / 清洗失效课名。 */
+    try { courseTick(true); } catch (e) { console.error('[CCC] courseTick', e); }
 
     window.__cccInstalled = true;
     for (var j = 0; j < CORE.ready.length; j++) {
@@ -1025,6 +1087,740 @@
     return String(text == null ? '' : text).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+/* ================= 通用 App 外壳（AppKit，0.1.2） =================
+ * 目标：任何内容包（3C / 3F / 以后的）都不再自己写手机壳。
+ * 内容包只提供 def（名字 / 图标 / 三个 tab / render），其余由 Core 负责：
+ *   - 手机桌面图标（CORE.phoneApps）
+ *   - ModernUtility 应用市场注册
+ *   - 外壳 .cccapp（顶栏 + 内容区 + 底部 nav）
+ *   - 打开方式（原生 Dialog 或 ModernUtility 的 content）
+ *   - 弹窗 / 提示 / 图标 / 头像 / 页面标题
+ * 状态约定：def.stateKey（默认 app_<id>）指向 State.variables.ccc 下的一个对象；
+ * 里面的 introSeen / tab 由 Core 维护，内容包只读写自己的业务字段。
+ */
+
+//__U54a APP_KIT__
+  var APP_KIT = { apps: {}, order: [], tabs: {}, mu: {} };
+
+//__U54b APP_ICON__
+  var APP_ICON = {
+    home: '<path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+    compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4M9 21h6M10 17h4v4h-4z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+    back: '<path d="m15 5-7 7 7 7"/>',
+    share: '<path d="M12 16V4M8 8l4-4 4 4"/><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    heart: '<path d="M12 20s-7-4.5-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.5 12 20 12 20z"/>',
+    comment: '<path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-7a8 8 0 1 1 18-4z"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+    chevron: '<path d="m9 5 7 7-7 7"/>',
+    gavel: '<path d="m14.5 3.5 6 6-2.5 2.5-6-6z"/><path d="m10.5 7.5 6 6-6.5 6.5H4v-6z"/><path d="M13 21h8"/>',
+    tag: '<path d="M20.5 12.5 12 21l-8-8V3h10z"/><circle cx="7.5" cy="7.5" r="1.6"/>',
+    chat: '<path d="M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z"/><path d="M8 10h8M8 13h5"/>',
+    coin: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.5 10h3.2a1.8 1.8 0 0 1 0 3.6H9.5m0 0h3.2a1.8 1.8 0 0 1 0 3.6H9.5"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.4l3.4 2"/>',
+    box: '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
+    person: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    idcard: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16.5a3.2 3.2 0 0 1 6 0M14 10h4M14 13.5h4"/>',
+    pencil: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/>'
+  };
+
+//__U54c appEsc__
+  function appEsc(x) { return escHtml(String(x == null ? '' : x)); }
+
+//__U54d appInitial__
+  function appInitial(name) {
+    var n = String(name || '').replace(/[·\s].*$/, '');
+    return n ? n.charAt(0).toUpperCase() : '?';
+  }
+
+//__U54e appHash__
+  function appHash(str) {
+    var h = 0, s = String(str || '');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+//__U54f appAvatar__
+  function appAvatar(name, size) {
+    var cls = ['a1', 'a2', 'a3', 'a4', 'a5'][appHash(name) % 5];
+    var st = size ? ' style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.36) + 'px"' : '';
+    return '<span class="avatar ' + cls + '"' + st + '>' + appEsc(appInitial(name)) + '</span>';
+  }
+
+//__U54g appIcon__
+  function appIcon(name, size) {
+    /* 0.1.3：以 '<' 开头的字符串直接当 SVG path 用（内容包可以自带图标，不必改 Core）。 */
+    var path = (typeof name === 'string' && name.charAt(0) === '<') ? name : (APP_ICON[name] || APP_ICON.spark);
+    return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) +
+      '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+      path + '</svg>';
+  }
+
+//__U54h appPageHead__
+  function appPageHead(eyebrow, title, sub, right) {
+    return '<div class="page-head"><div class="eyebrow">' + appEsc(eyebrow) + '</div>' +
+      '<div class="h1">' + appEsc(title) + '</div>' +
+      (sub ? '<div class="sub">' + appEsc(sub) + '</div>' : '') + (right || '') + '</div>';
+  }
+
+//__U54i appEmpty__
+  function appEmpty(text) {
+    return '<div class="empty">' + appEsc(text) + '</div>';
+  }
+
+//__U54j appState__
+  /* 每个 app 的持久状态：默认挂在 s[stateKey]，Core 只保证 introSeen / tab 两个字段。 */
+  function appState(def, s) {
+    s = s || ensureState();
+    var key = def.stateKey || ('app_' + def.id);
+    var st = s[key];
+    if (!st || typeof st !== 'object') st = s[key] = {};
+    if (st.introSeen == null) st.introSeen = false;
+    if (!st.tab) st.tab = (def.tabs && def.tabs[0] && def.tabs[0].id) || 'home';
+    return st;
+  }
+
+//__U54k appBalanceText__
+  function appBalanceText(def, s) {
+    if (typeof def.balance === 'function') { try { return String(def.balance(s) || ''); } catch (e) { } }
+    return '¥' + Math.round(Number(V().pcmoney) || 0);
+  }
+
+//__U54l appTop__
+  function appTop(def, s, opts) {
+    var top = document.createElement('div');
+    top.className = 'cccapp-top';
+    if (opts.host !== 'modernutility') {
+      var backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'cccapp-backbtn';
+      backBtn.title = '返回手机';
+      backBtn.textContent = '‹';
+      backBtn.addEventListener('click', function () {
+        try {
+          Dialog.close();
+          if (setup.phone && typeof setup.phone.open_main === 'function') setup.phone.open_main();
+        } catch (e) { }
+      });
+      top.appendChild(backBtn);
+    }
+    var logo = document.createElement('div');
+    logo.className = 'cccapp-logo';
+    logo.textContent = def.logo || def.name || '?';
+    if (def.color) logo.style.background = 'linear-gradient(145deg,' + def.color + ',' + (def.color2 || '#7a2f57') + ')';
+    top.appendChild(logo);
+
+    var brand = document.createElement('div');
+    brand.className = 'cccapp-brand';
+    brand.innerHTML = appEsc(def.brand || def.name || '') +
+      (def.brandSub ? '<small>' + appEsc(def.brandSub) + '</small>' : '');
+    top.appendChild(brand);
+
+    (def.topActions || []).forEach(function (a) {
+      var isOn = function () {
+        if (typeof a.isOn === 'function') return !!a.isOn(s);
+        return !!a.on;
+      };
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cccapp-topbtn' + (isOn() ? ' on' : '');
+      b.textContent = typeof a.label === 'function' ? a.label(s) : (a.label || '');
+      b.title = a.title || '';
+      b.addEventListener('click', function () {
+        try { a.onClick(s, b); } catch (e) { console.error('[CCC] top action', e); }
+        if (typeof a.isOn === 'function') b.classList.toggle('on', isOn());
+        else if (a.toggle) b.classList.toggle('on');
+      });
+      top.appendChild(b);
+    });
+
+    var bal = document.createElement('div');
+    bal.className = 'cccapp-balance';
+    bal.textContent = appBalanceText(def, s);
+    top.appendChild(bal);
+    return top;
+  }
+
+//__U54m appNav__
+  function appNav(def, active, onPick) {
+    var nav = document.createElement('nav');
+    nav.className = 'cccapp-nav';
+    (def.tabs || []).forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = t.id === active ? 'on' : '';
+      b.setAttribute('data-ccc-key', 'tab:' + t.id);
+      b.innerHTML = appIcon(t.icon, 22) + '<span>' + appEsc(t.label) + '</span>';
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(nav.children, function (c) { c.classList.toggle('on', c === b); });
+        onPick(t.id);
+      });
+      nav.appendChild(b);
+    });
+    return nav;
+  }
+
+//__U54n appPaint__
+  /* 重画内容区：清空 -> 调 def.render -> 补 FAB / 刷新余额。tab 切换与页内重绘都走这里。 */
+  function appPaint(shell, body, def, tab, s) {
+    body.innerHTML = '';
+    if (shell) {
+      var oldFab = shell.querySelector('.cccapp-fab');
+      if (oldFab && oldFab.parentNode) oldFab.parentNode.removeChild(oldFab);
+      var bal = shell.querySelector('.cccapp-balance');
+      if (bal) bal.textContent = appBalanceText(def, s);
+    }
+    try {
+      def.render(body, tab, s);
+    } catch (e) {
+      console.error('[CCC] ' + def.id + ' / ' + tab + ' 渲染失败', e);
+      body.innerHTML = appEmpty('这个页面暂时打不开：' + (e && e.message ? e.message : e));
+    }
+    if (typeof def.fab === 'function') {
+      var info = null;
+      try { info = def.fab(tab, s); } catch (e) { console.error('[CCC] fab', e); }
+      if (info && shell) {
+        var fab = document.createElement('button');
+        fab.type = 'button';
+        fab.className = 'cccapp-fab';
+        fab.title = info.title || '新建';
+        fab.innerHTML = appIcon(info.icon || 'plus', 23);
+        fab.addEventListener('click', function () {
+          try { info.onClick(); } catch (e) { console.error('[CCC] fab click', e); }
+        });
+        shell.appendChild(fab);
+      }
+    }
+  }
+
+//__U54o appRender__
+  /* 把一个 app 渲染进 host：intro -> 外壳 -> 顶栏 / 内容 / nav。 */
+  function appRender(host, def, opts) {
+    opts = opts || {};
+    if (!host || !def) return false;
+    var s = ensureState();
+    var st = appState(def, s);
+    var ids = (def.tabs || []).map(function (t) { return t.id; });
+    var tab = opts.tab || APP_KIT.tabs[def.id] || st.tab;
+    if (ids.indexOf(tab) < 0) tab = ids[0] || 'home';
+    APP_KIT.tabs[def.id] = tab;
+    st.tab = tab;
+
+    host.innerHTML = '';
+    if (!st.introSeen && typeof def.intro === 'function') {
+      def.intro(host, {
+        def: def, s: s, state: st,
+        enter: function () { st.introSeen = true; appRender(host, def, opts); }
+      });
+      return true;
+    }
+
+    var shell = document.createElement('div');
+    shell.className = 'cccapp';
+    shell.setAttribute('data-app', def.id);
+    if (def.color && shell.style && typeof shell.style.setProperty === 'function') shell.style.setProperty('--app-color', def.color);
+    shell.appendChild(appTop(def, s, opts));
+
+    var body = document.createElement('div');
+    body.className = 'cccapp-body';
+    shell.appendChild(body);
+
+    shell.appendChild(appNav(def, tab, function (next) {
+      APP_KIT.tabs[def.id] = next;
+      st.tab = next;
+      appPaint(shell, body, def, next, s);
+      body.scrollTop = 0;
+    }));
+
+    host.appendChild(shell);
+    appPaint(shell, body, def, tab, s);
+    return true;
+  }
+
+//__U54p appOpen__
+  function appOpen(ref, tab) {
+    var def = typeof ref === 'string' ? APP_KIT.apps[ref] : ref;
+    if (!def) return false;
+    try {
+      if (tab) APP_KIT.tabs[def.id] = tab;
+      var body = Dialog.setup(def.name || def.id, 'phone-dialog');
+      if (!body) return false;
+      body.innerHTML = '';
+      var root = document.createElement('div');
+      root.className = 'cccapp-root';
+      body.appendChild(root);
+      appRender(root, def, { host: 'native' });
+      Dialog.open();
+      return true;
+    } catch (e) {
+      console.error('[CCC] open ' + (def && def.id), e);
+      return false;
+    }
+  }
+
+//__U54q appInstallModernUtility__
+  /* 应用市场注册：ModernUtility 可能晚于本包加载，所以要能重复调用。 */
+  function appInstallModernUtility() {
+    try {
+      if (!window.ModernUtilityApps || typeof window.ModernUtilityApps.register !== 'function') return false;
+      var done = true;
+      APP_KIT.order.forEach(function (id) {
+        if (APP_KIT.mu[id]) return;
+        var def = APP_KIT.apps[id];
+        try {
+          window.ModernUtilityApps.register({
+            id: id,
+            name: def.name || id,
+            icon: { src: def.icon || '' },
+            color: def.color || '#a03269',
+            render: function (content) { appRender(content, def, { host: 'modernutility' }); }
+          });
+          APP_KIT.mu[id] = true;
+        } catch (e) { done = false; }
+      });
+      return done;
+    } catch (e) { return false; }
+  }
+
+//__U54r appRegister__
+  function appRegister(def) {
+    if (!def || !def.id || typeof def.render !== 'function') return false;
+    if (APP_KIT.apps[def.id]) return false;
+    if (!def.tabs || !def.tabs.length) def.tabs = [{ id: 'home', label: '首页', icon: 'home' }];
+    def.stateKey = def.stateKey || ('app_' + def.id);
+    APP_KIT.apps[def.id] = def;
+    APP_KIT.order.push(def.id);
+    /* 手机桌面图标 */
+    S.core.phone.register({
+      id: def.id,
+      label: def.name || def.id,
+      icon: def.icon || '',
+      open: function () { appOpen(def); }
+    });
+    /* 应用市场：立刻试一次，失败交给 ready 里的重试。 */
+    appInstallModernUtility();
+    return true;
+  }
+
+//__U54s appOverlayHost / mount__
+  /* 3C 踩过的坑：应用可能跑在 ModernUtility 的手机 <dialog>（top layer）里，
+   * body 上再大的 z-index 也盖不过它，弹窗必须挂进手机 dialog。 */
+  function appOverlayHost() {
+    try {
+      if (document.querySelectorAll) {
+        var list = document.querySelectorAll('dialog.cot-floating-ui[open]');
+        for (var i = list.length - 1; i >= 0; i--) {
+          var id = list[i].getAttribute ? (list[i].getAttribute('data-floating-id') || '') : '';
+          if (id.indexOf(':phone') >= 0) return list[i];
+        }
+      }
+      if (document.querySelector) {
+        var one = document.querySelector('dialog.cot-floating-ui[open]');
+        if (one) return one;
+      }
+    } catch (e) { }
+    return null;
+  }
+
+  function appMountOverlay(node) {
+    var host = appOverlayHost();
+    if (host && host.appendChild) {
+      try { node.classList.add('ccc-in-phone'); } catch (e) { }
+      host.appendChild(node);
+    } else {
+      document.body.appendChild(node);
+    }
+    return node;
+  }
+
+//__U54t appModal__
+  function appModal(opts) {
+    opts = opts || {};
+    var back = document.createElement('div');
+    back.className = 'cccapp-modal-back';
+    var box = document.createElement('div');
+    box.className = 'cccapp-modal';
+    box.innerHTML = '<div class="cccapp-modal-title">' + appEsc(opts.title || '') + '</div>' +
+      '<div class="cccapp-modal-body">' + (opts.html || '') + '</div>';
+    var acts = document.createElement('div');
+    acts.className = 'cccapp-modal-actions';
+    var list = (opts.actions && opts.actions.length) ? opts.actions : [{ label: opts.closeLabel || '知道了' }];
+    function close() { if (back.parentNode) back.parentNode.removeChild(back); }
+    list.forEach(function (a, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cccapp-btn' + (a.primary || (list.length === 1 && i === 0) ? ' primary' : '');
+      b.textContent = a.label || '好';
+      b.addEventListener('click', function () {
+        var keep = false;
+        if (typeof a.onClick === 'function') { try { keep = a.onClick() === false; } catch (e) { console.error('[CCC] modal action', e); } }
+        if (!keep) close();
+      });
+      acts.appendChild(b);
+    });
+    box.appendChild(acts);
+    back.appendChild(box);
+    back.addEventListener('click', function (ev) { if (ev && ev.target === back) close(); });
+    appMountOverlay(back);
+    return { close: close, box: box };
+  }
+
+//__U54u appToast__
+  function appToast(msg) {
+    try {
+      var t = document.createElement('div');
+      t.className = 'cccapp-toast';
+      t.textContent = String(msg == null ? '' : msg);
+      appMountOverlay(t);
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 1800);
+    } catch (e) { }
+  }
+
+//__U56 COURSE__
+  /* 选课 / 加课框架（0.1.1 追加）。
+   * 内容包只登记数据（专业 / 课程），这里负责：
+   *   1) 在世界生成前把数据落到 setup.School；
+   *   2) 校验「新专业必须 4 Block × 4 学年」；
+   *   3) 给老存档 / 后加课补教授；
+   *   4) 卸包后清洗 $pccourses / NPC courses 里的失效课名（否则原版会崩）。
+   * 具体课程一律不放 Core。 */
+  var COURSE = {
+    packs: {},
+    majors: {},
+    courses: {},
+    added: {},        /* 由本框架加进 setup.School 的课名 */
+    applied: false,
+    profDone: false,
+    profTries: 0,
+    sessionClean: false
+  };
+  var COURSE_SLOTS = ['Block A', 'Block B', 'Block C', 'Block D'];
+
+//__U57 courseClone__
+  function courseClone(x) {
+    try { return JSON.parse(JSON.stringify(x)); } catch (e) { return x; }
+  }
+
+//__U58 courseHas__
+  function courseHas(obj, key) {
+    return !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+//__U59 courseRegisterPack__
+  function courseRegisterPack(id, version) {
+    if (!id || typeof id !== 'string') return false;
+    COURSE.packs[id] = String(version || '');
+    return true;
+  }
+
+//__U60 courseAddMajor__
+  function courseAddMajor(id, def) {
+    if (!id || typeof id !== 'string' || !def || typeof def !== 'object') return false;
+    if (courseHas(COURSE.majors, id)) return false;
+    COURSE.majors[id] = courseClone(def);
+    return true;
+  }
+
+//__U61 courseAddCourse__
+  function courseAddCourse(name, def) {
+    if (!name || typeof name !== 'string' || !def || typeof def !== 'object') return false;
+    if (courseHas(COURSE.courses, name)) return false;
+    var copy = courseClone(def);
+    copy.major = copy.major || null;
+    copy.schedule = copy.schedule || null;
+    copy.year = Number(copy.year) || 1;
+    COURSE.courses[name] = copy;
+    return true;
+  }
+
+//__U62 courseAddCourses__
+  function courseAddCourses(map) {
+    if (!map || typeof map !== 'object') return 0;
+    var n = 0;
+    for (var k in map) if (courseHas(map, k) && courseAddCourse(k, map[k])) n++;
+    return n;
+  }
+
+//__U63 courseList__
+  function courseList() {
+    return {
+      packs: Object.keys(COURSE.packs),
+      majors: Object.keys(COURSE.majors),
+      courses: Object.keys(COURSE.courses),
+      applied: !!COURSE.applied
+    };
+  }
+
+//__U64 courseApply__
+  function courseApply() {
+    try {
+      var st = window.setup;
+      if (!st || !st.School || !st.School.courses || !st.School.majors) return false;
+      var addedM = 0, addedC = 0;
+      for (var id in COURSE.majors) {
+        if (!courseHas(COURSE.majors, id)) continue;
+        if (!st.School.majors[id]) {
+          st.School.majors[id] = courseClone(COURSE.majors[id]);
+          addedM++;
+        }
+      }
+      for (var name in COURSE.courses) {
+        if (!courseHas(COURSE.courses, name)) continue;
+        if (!st.School.courses[name]) {
+          st.School.courses[name] = courseClone(COURSE.courses[name]);
+          COURSE.added[name] = true;
+          addedC++;
+        }
+      }
+      if (addedM || addedC) {
+        COURSE.applied = true;
+        log('课程包已注入：' + addedM + ' 个专业 / ' + addedC + ' 门课。');
+      }
+      return true;
+    } catch (e) {
+      console.error('[CCC] courseApply', e);
+      return false;
+    }
+  }
+
+//__U65 courseValidate__
+  function courseValidate() {
+    var issues = [];
+    var st = window.setup;
+    var haveSchool = !!(st && st.School && st.School.courses && st.School.majors);
+    function add(level, code, message) { issues.push({ level: level, code: code, message: message }); }
+
+    for (var id in COURSE.majors) {
+      if (!courseHas(COURSE.majors, id)) continue;
+      var m = COURSE.majors[id] || {};
+      if (!Array.isArray(m.archetypes) || m.archetypes.length % 2) {
+        add('error', 'major.archetypes', id + ': archetypes 必须是偶数长度加权表');
+      }
+      if (!Array.isArray(m['professor archetype']) || m['professor archetype'].length < 2) {
+        add('error', 'major.professor', id + ': professor archetype 需要 2 个原型');
+      }
+      if (!m.location || typeof m.location !== 'string') {
+        add('error', 'major.location', id + ': 缺少 location');
+      }
+      if (!haveSchool) continue;
+      for (var y = 1; y <= 4; y++) {
+        for (var b = 0; b < COURSE_SLOTS.length; b++) {
+          var found = false;
+          for (var n0 in st.School.courses) {
+            var c0 = st.School.courses[n0];
+            if (c0 && c0.major === id && Number(c0.year) === y && c0.schedule === COURSE_SLOTS[b]) {
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            add('error', 'major.grid', id + ': 缺 ' + COURSE_SLOTS[b] + ' 第 ' + y + ' 年课程');
+          }
+        }
+      }
+    }
+
+    for (var name in COURSE.courses) {
+      if (!courseHas(COURSE.courses, name)) continue;
+      var d = COURSE.courses[name] || {};
+      if (!d.major || typeof d.major !== 'string') {
+        add('error', 'course.major', name + ': 缺少 major');
+      } else if (haveSchool && !st.School.majors[d.major] && !courseHas(COURSE.majors, d.major)) {
+        add('error', 'course.major', name + ': 未知专业 ' + d.major);
+      }
+      if (COURSE_SLOTS.indexOf(d.schedule) < 0) {
+        add('error', 'course.schedule', name + ': schedule 必须是 Block A–D');
+      }
+      if (!(Number(d.year) >= 1 && Number(d.year) <= 4)) {
+        add('error', 'course.year', name + ': year 必须是 1–4');
+      }
+      if (!haveSchool) continue;
+      if (st.School.courses[name] && !COURSE.added[name]) {
+        add('error', 'course.dup', name + ': 与现有课程重名，已跳过（不会覆盖原版）');
+        continue;
+      }
+      var dup = 0;
+      for (var n2 in st.School.courses) {
+        var c2 = st.School.courses[n2];
+        if (c2 && c2.major === d.major && c2.schedule === d.schedule &&
+          Number(c2.year) === Number(d.year) && n2 !== name) dup++;
+      }
+      if (dup) {
+        add('warn', 'course.slot', name + ': 同 (专业, Block, 学年) 已有 ' + dup +
+          ' 门课；find_course() 只会取第一门');
+      }
+    }
+    return issues;
+  }
+
+//__U66 courseEnsureProfessors__
+  function courseEnsureProfessors(force) {
+    var st = window.setup;
+    var v;
+    try { v = V(); } catch (e) { return 0; }
+    if (!st || !st.School || !st.School.courses || typeof st.School.professor_of_course !== 'function') return 0;
+    if (!v || !v.people || !Object.keys(v.people).length) return 0;
+    if (COURSE.profDone && !force) return 0;
+    var made = 0;
+    var missing = 0;
+    for (var name in COURSE.courses) {
+      if (!courseHas(COURSE.courses, name)) continue;
+      if (!st.School.courses[name]) continue;
+      if (st.School.professor_of_course(name)) continue;
+      try {
+        var prof = typeof st.validate_course_has_professor === 'function' ?
+          st.validate_course_has_professor(name) : null;
+        if (prof) made++;
+      } catch (e) {
+        console.error('[CCC] courseEnsureProfessors ' + name, e);
+      }
+      if (!st.School.professor_of_course(name)) missing++;
+    }
+    COURSE.profTries++;
+    if (made) log('为 ' + made + ' 门课补了教授。');
+    if (!missing) COURSE.profDone = true;
+    else if (COURSE.profTries > 30) COURSE.profDone = true;
+    return made;
+  }
+
+//__U67 courseFindReplacement__
+  function courseFindReplacement(block, v) {
+    var st = window.setup;
+    var name = null;
+    var year = Number(v.gameyear) || 1;
+    var major = v.pcmajor;
+    try {
+      if (major && st.School.majors && st.School.majors[major] &&
+        typeof st.School.find_course === 'function') {
+        name = st.School.find_course(major, block, year);
+      }
+      if (!name && typeof st.School.find_course === 'function') {
+        name = st.School.find_course('psychology', block, 1);
+      }
+      if (!name && typeof st.School.courses_for_block === 'function') {
+        var list = st.School.courses_for_block(block, 1);
+        if (list && list.length) name = list[0];
+      }
+    } catch (e) {
+      console.error('[CCC] courseFindReplacement', e);
+    }
+    return name || null;
+  }
+
+//__U68 courseSanitize__
+  function courseSanitize(deep) {
+    var st = window.setup;
+    var v;
+    try { v = V(); } catch (e) { return 0; }
+    if (!st || !st.School || !st.School.courses || !v) return 0;
+    var changed = 0;
+    var pc = v.pccourses;
+    if (Array.isArray(pc)) {
+      for (var i = 0; i < pc.length && i < COURSE_SLOTS.length; i++) {
+        var name = pc[i];
+        if (!name || st.School.courses[name]) continue;
+        var fixed = courseFindReplacement(COURSE_SLOTS[i], v);
+        pc[i] = fixed;
+        changed++;
+        if (fixed) {
+          console.warn('[CCC] 选课清洗：' + COURSE_SLOTS[i] + ' 的「' + name + '」不在课程表，已换成「' + fixed + '」');
+        } else {
+          console.error('[CCC] 选课清洗：' + COURSE_SLOTS[i] + ' 的「' + name + '」找不到替代课，请重装对应内容包。');
+        }
+      }
+    }
+    if (v.pcmajor && st.School.majors && !st.School.majors[v.pcmajor]) {
+      console.warn('[CCC] 选课清洗：专业「' + v.pcmajor + '」已不存在，回退 psychology。');
+      v.pcmajor = 'psychology';
+      changed++;
+    }
+    if (deep && v.people) {
+      for (var p in v.people) {
+        if (!courseHas(v.people, p)) continue;
+        var pinfo = v.people[p];
+        if (!pinfo || !Array.isArray(pinfo.courses)) continue;
+        var keep = [];
+        for (var j = 0; j < pinfo.courses.length; j++) {
+          var c = pinfo.courses[j];
+          if (c && st.School.courses[c]) keep.push(c);
+        }
+        if (keep.length !== pinfo.courses.length) {
+          pinfo.courses = keep;
+          changed++;
+        }
+      }
+    }
+    if (changed && typeof st.School.repair_course_data === 'function' && Array.isArray(pc)) {
+      for (var k = 0; k < pc.length; k++) {
+        try { if (pc[k]) st.School.repair_course_data(pc[k]); } catch (e) { }
+      }
+    }
+    return changed;
+  }
+
+//__U69 courseNeedsRepair__
+  function courseNeedsRepair() {
+    try {
+      var st = window.setup;
+      var v = V();
+      if (!st || !st.School || !st.School.courses || !v) return false;
+      var pc = v.pccourses;
+      if (Array.isArray(pc)) {
+        for (var i = 0; i < pc.length; i++) {
+          if (pc[i] && !st.School.courses[pc[i]]) return true;
+        }
+      }
+      if (v.pcmajor && st.School.majors && !st.School.majors[v.pcmajor]) return true;
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+//__U70 courseTick__
+  function courseTick(force) {
+    if (!courseApply()) return false;
+    courseEnsureProfessors(!!force);
+    courseSanitize(false);
+    if (!COURSE.sessionClean) {
+      var v = null;
+      try { v = V(); } catch (e) { }
+      if (v && v.people && Object.keys(v.people).length) {
+        courseSanitize(true);
+        COURSE.sessionClean = true;
+      }
+    }
+    return true;
+  }
+
+//__U71 courseStatus__
+  function courseStatus() {
+    var missing = [];
+    try {
+      var st = window.setup;
+      if (st && st.School && typeof st.School.professor_of_course === 'function') {
+        for (var name in COURSE.courses) {
+          if (!courseHas(COURSE.courses, name)) continue;
+          if (!st.School.courses[name]) continue;
+          if (!st.School.professor_of_course(name)) missing.push(name);
+        }
+      }
+    } catch (e) { }
+    return {
+      packs: Object.keys(COURSE.packs),
+      majors: Object.keys(COURSE.majors),
+      courses: Object.keys(COURSE.courses),
+      applied: !!COURSE.applied,
+      missingProfessors: missing,
+      issues: courseValidate()
+    };
   }
 
 //__U55 timer__
@@ -1044,13 +1840,16 @@
       tick4h: function (id, fn) { return coreAdd(CORE.tick, id, fn); },
       install: function (id, fn) { return coreAdd(CORE.install, id, fn); },
       ready: function (id, fn) { return coreAdd(CORE.ready, id, fn); },
+      /* 0.1.2：内容包往 ensureState 末尾挂自己的状态归一（不会和 Core 抢字段）。 */
+      normalize: function (id, fn) { return coreAdd(CORE.normalize, id, fn); },
       list: function () {
         var idOf = function (h) { return h.id; };
         return {
           passage: CORE.passage.map(idOf),
           tick4h: CORE.tick.map(idOf),
           install: CORE.install.map(idOf),
-          ready: CORE.ready.map(idOf)
+          ready: CORE.ready.map(idOf),
+          normalize: CORE.normalize.map(idOf)
         };
       }
     },
@@ -1069,6 +1868,42 @@
       sections: function () { return CORE.npcSections.map(function (h) { return h.id; }); },
       refresh: function () { if (S.app && S.app.refreshAwards) S.app.refreshAwards(); }
     },
+    /* 通用 App 外壳：内容包 register 一次，手机图标 / 应用市场 / 打开方式都归 Core。 */
+    app: {
+      version: 1,
+      register: appRegister,
+      open: appOpen,
+      render: appRender,
+      paint: appPaint,
+      close: function () { try { Dialog.close(); } catch (e) { } },
+      icon: appIcon,
+      icons: APP_ICON,
+      avatar: appAvatar,
+      initial: appInitial,
+      esc: appEsc,
+      pageHead: appPageHead,
+      empty: appEmpty,
+      balance: appBalanceText,
+      modal: appModal,
+      toast: appToast,
+      installModernUtility: appInstallModernUtility,
+      apps: function () { return APP_KIT.order.slice(); },
+      get: function (id) { return APP_KIT.apps[id] || null; }
+    },
+    /* 选课 / 加课框架：内容包只调 addMajor / addCourse，其余交给 Core。 */
+    course: {
+      version: 1,
+      registerPack: courseRegisterPack,
+      addMajor: courseAddMajor,
+      addCourse: courseAddCourse,
+      addCourses: courseAddCourses,
+      list: courseList,
+      apply: courseApply,
+      validate: courseValidate,
+      ensureProfessors: function () { return courseEnsureProfessors(true); },
+      sanitize: function () { return courseSanitize(true); },
+      status: courseStatus
+    },
     mount: function (name) { if (name) CORE.mounted[name] = true; },
     installNow: function () { return install(); },
     runPassage: function () { return coreRun(CORE.passage); },
@@ -1083,7 +1918,11 @@
       log('调试：' + (loc || 'vagina') + ' +' + (n || 1) + ' 次。');
     };
 
-  S.debug.grant = function (n) { ensureState().essence += (n || 100); log('调试：精华 +' + (n || 100) + '。'); };
+  S.debug.grant = function (n) {
+    var st = ensureState();
+    st.essence = Math.min(st.essenceCap, Math.round((Number(st.essence) || 0) + (Number(n) || 100)));
+    log('调试：精华 +' + (n || 100) + '。');
+  };
 
   S.debug.awaken = function () { var s = ensureState(); s.awakened = true; s.level = 1; s.awakeningPending = false; log('调试：觉醒。'); };
 
@@ -1114,9 +1953,18 @@
 
   S.debug.worldTick = function () { worldTick(); };
 
+  /* 选课框架调试：控制台 `CCC.debug.course()` 看注册表 / 校验结果。 */
+  S.debug.course = function () {
+    var st = courseStatus();
+    console.log('[CCC] course', st);
+    return st;
+  };
+  S.debug.courseApply = function () { return courseTick(true); };
+
   /* Core 契约：拆包后自行补齐（单体里由 S.version 推出） */
   S.core.name = 'CCC-Core';
-  S.core.version = '0.1.1';
+  S.core.version = '0.1.4';
+  S.cccVersion = S.core.version;
   S.core.schema = SCHEMA;
   S.core.deps = [];
   S.core.loaded = true;
@@ -1131,7 +1979,8 @@
   S.core.mount = function (name) {
     if (!name) return;
     CORE.mounted[name] = true;
-    var full = name === 'succ' ? 'CCC-Succubus' : name === 'app' ? 'CCC-3C' : name;
+    var full = name === 'succ' ? 'CCC-Succubus' : name === 'app' ? 'CCC-3C' :
+      name === 'f3' ? 'CCC-3F' : name === 'course' ? 'CCC-Course' : name;
     if (S.core.deps.indexOf(full) < 0) S.core.deps.push(full);
   };
 
@@ -1179,6 +2028,14 @@
     installPhoneEntry();
     setTimeout(installPhoneEntry, 1000);
     setTimeout(installPhoneEntry, 3000);
+  } });
+
+  /* 通用：把所有已注册的 app 补进 ModernUtility 应用市场（对方晚加载时重试）。 */
+  CORE.ready.push({ id: 'core.apps.mu', fn: function () {
+    var t = 0;
+    var iv = setInterval(function () {
+      if (appInstallModernUtility() || ++t > 30) clearInterval(iv);
+    }, 500);
   } });
 
 /* 2026-12-03：NPC 窗口（<<tabgroup>>）的共用「手记」标签页。
@@ -1385,6 +2242,58 @@
     return out;
   }
 
+//__U99a tastePcTraits__
+  /* 主角（PC）自身的 15 项特征：先问角色本体有没有这套判定，问不到再按数值阈值兜底。
+   * 这套阈值原来只在 3C 包里（pcHasCharacteristic）；3F 也要用，所以提到 Core。 */
+  function tastePcTraits(keys) {
+    keys = keys || TASTE_KEYS_FEMALE;
+    var pc = null;
+    try { pc = V().pc; } catch (e) { pc = null; }
+    if (!pc) return [];
+    if (typeof pc.has_turnon_characteristic === 'function') {
+      var out = [];
+      keys.forEach(function (k) {
+        try { if (pc.has_turnon_characteristic(k)) out.push(k); } catch (e) { }
+      });
+      return out;
+    }
+    function num(v) { return Number(v) || 0; }
+    function hasIncl(o, n) {
+      try { if (typeof o.has_inclination === 'function') return !!o.has_inclination(n); } catch (e) { }
+      return false;
+    }
+    function hasBreasts() {
+      try { if (typeof pc.has_breasts === 'function') return !!pc.has_breasts(); } catch (e) { }
+      return num(pc['breast size']) > 0;
+    }
+    var breast = num(pc['breast size']);
+    var ass = num(pc['ass size']);
+    var age = num(pc.age);
+    var rule = {
+      'big tits': function () { return hasBreasts() && breast >= 500; },
+      'small tits': function () { return hasBreasts() && breast < 500; },
+      'big butt': function () { return ass >= 600; },
+      'tight butt': function () { return ass < 600; },
+      'muscles': function () { return num(pc.muscle) >= 600; },
+      'plumpness': function () { return num(pc.plumpness) >= 600; },
+      'tall': function () { return num(pc.height) >= 600; },
+      'short': function () { return num(pc.height) > 0 && num(pc.height) < 400; },
+      'college-age people': function () { return age > 0 && age <= 22; },
+      'older people': function () { return age >= 40; },
+      'submissive vibe': function () { return hasIncl(pc, 'Submissive Vibe'); },
+      'dominant vibe': function () { return hasIncl(pc, 'Dominant Vibe'); },
+      'kindness': function () { return hasIncl(pc, 'Kind'); },
+      'delinquency': function () { return hasIncl(pc, 'Bully'); },
+      'natural musk': function () { return hasIncl(pc, 'Natural Odor'); }
+    };
+    var res = [];
+    keys.forEach(function (k) {
+      var f = rule[k];
+      try { if (f && f()) res.push(k); } catch (e) { }
+    });
+    return res;
+  }
+
 //__U100 tasteScore__
   function tasteScore(likes, dislikes, hasChar, keys) {
     var likesN = 0, dislikesN = 0, likeKeys = [];
@@ -1407,6 +2316,7 @@
     intersect: tasteIntersect,
     sameSet: tasteSameSet,
     traits: tasteTraits,
+    pcTraits: tastePcTraits,
     score: tasteScore
   };
 
@@ -1589,6 +2499,13 @@
     SPECIAL_TAGS: SPECIAL_TAGS,
     TURNON_CN: TURNON_CN,
     V: V,
+    COURSE: COURSE,
+    COURSE_SLOTS: COURSE_SLOTS,
+    courseApply: courseApply,
+    courseEnsureProfessors: courseEnsureProfessors,
+    courseSanitize: courseSanitize,
+    courseValidate: courseValidate,
+    courseTick: courseTick,
     _lastClickEl: _lastClickEl,
     _lastKey: _lastKey,
     brotherIsMale: brotherIsMale,
@@ -1628,6 +2545,8 @@
     refreshNectarProfile: refreshNectarProfile,
     refreshSemenProfile: refreshSemenProfile,
     round1: round1,
+    roundDisplayText: roundDisplayText,
+    roundDisplayNumbers: roundDisplayNumbers,
     semenCapOf: semenCapOf,
     sisterIsFemale: sisterIsFemale,
     strictGender: strictGender,

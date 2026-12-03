@@ -1258,6 +1258,39 @@
     root.appendChild(wrap);
   }
 
+//__U33a phoneOverlayHost__
+  /* 3C 可能跑在 ModernUtility 的手机里；那是一个 showModal() 的 <dialog>，
+   * 处在浏览器 top layer，body 上再大的 z-index 也盖不过它。
+   * 所以弹窗要挂进手机 dialog，才能按「手机 → 手机弹窗 → 弹窗里的弹窗」叠。 */
+  function phoneOverlayHost() {
+    try {
+      if (document.querySelectorAll) {
+        var list = document.querySelectorAll('dialog.cot-floating-ui[open]');
+        for (var i = list.length - 1; i >= 0; i--) {
+          var id = list[i].getAttribute ? (list[i].getAttribute('data-floating-id') || '') : '';
+          if (id.indexOf(':phone') >= 0) return list[i];
+        }
+      }
+      if (document.querySelector) {
+        var one = document.querySelector('dialog.cot-floating-ui[open]');
+        if (one) return one;
+      }
+    } catch (e) { }
+    return null;
+  }
+
+//__U33b mountOverlay__
+  function mountOverlay(back) {
+    var host = phoneOverlayHost();
+    if (host && host.appendChild) {
+      try { back.classList.add('ccc-in-phone'); } catch (e) { }
+      host.appendChild(back);
+    } else {
+      document.body.appendChild(back);
+    }
+    return back;
+  }
+
 //__U34 showDocPopup__
   function showDocPopup(title, body) {
     var old = document.querySelector && document.querySelector('.ccc-consent-doc-back');
@@ -1275,7 +1308,7 @@
     close.addEventListener('click', function () { if (back.parentNode) back.parentNode.removeChild(back); });
     box.appendChild(close);
     back.appendChild(box);
-    document.body.appendChild(back);
+    mountOverlay(back);
     return box;
   }
 
@@ -1426,7 +1459,7 @@
       btn.addEventListener('click', function () { if (back.parentNode) back.parentNode.removeChild(back); });
       box.appendChild(btn);
       back.appendChild(box);
-      document.body.appendChild(back);
+      mountOverlay(back);
     } catch (e) { console.error('[CCC] call dialog failed', e); }
   }
 
@@ -1767,7 +1800,7 @@
     if (enter) enter.addEventListener('click', done);
     if (exit) exit.addEventListener('click', done);
     back.appendChild(box);
-    document.body.appendChild(back);
+    mountOverlay(back);
     update();
   }
 
@@ -1806,8 +1839,10 @@
 //__U60 findNow__
   function findNow() {
     try {
-      var m = setup.Time.months[V().month] || ('第 ' + ((V().month || 0) + 1) + ' 月');
-      return m + ' ' + (V().day || 1) + ' 日 ' + findPad(V().hour) + ':' + findPad(V().minute);
+      var mi = Number(V().month);
+      if (!isFinite(mi) || mi < 0) mi = 0;
+      return (mi + 1) + '月' + (Number(V().day) || 1) + '号 ' +
+        findPad(V().hour) + ':' + findPad(V().minute);
     } catch (e) {
       return '第 ' + (V().gameday || 0) + ' 天';
     }
@@ -1855,14 +1890,30 @@
     return null;
   }
 
-//__U64 findTimeHint__
-  function findTimeHint() {
-    var h = Number(V().hour) || 0;
+//__U64a timeHintOfHour__
+  function timeHintOfHour(h) {
+    h = Number(h) || 0;
     if (h < 6) return '凌晨';
     if (h < 12) return '上午';
     if (h < 18) return '下午';
     if (h < 22) return '晚上';
     return '深夜';
+  }
+
+//__U64b timeHintOfDate__
+  /* 线索里存的是“Autumn 8 日 00:48”这种完整时间；评论里的 {time}
+   * 只取时段。旧代码直接拿“当前时间”，所以 00:48 的线索会说“下午”。 */
+  function timeHintOfDate(date) {
+    var text = String(date || '');
+    var m = text.match(/(\d{1,2}):(\d{2})/);
+    if (m) return timeHintOfHour(Number(m[1]));
+    if (/^(凌晨|上午|下午|晚上|深夜)$/.test(text)) return text;
+    return '';
+  }
+
+//__U64 findTimeHint__
+  function findTimeHint() {
+    return timeHintOfHour(Number(V().hour) || 0);
   }
 
 //__U65 findWrongPlace__
@@ -1876,11 +1927,58 @@
     var npc = clue ? clue.npcId : '';
     var name = '他';
     try { name = setup.people.get_display_name(npc) || '他'; } catch (e) { }
-    var place2 = clue ? (findNpcPlace(npc) || clue.place) : '那边';
+    var label = clue && clue.label != null ? clue.label : '';
+    var tags = clue && clue.tags != null ? clue.tags : '';
+    if (Array.isArray(label)) label = label.join(' · ');
+    if (Array.isArray(tags)) tags = tags.join(' · ');
+    label = String(label || '').trim();
+    tags = String(tags || '').trim();
+    var place = clue ? String(clue.place || '').trim() : '';
+    if (!place && npc) {
+      try { place = findNpcPlace(npc) || findPlaceOf(npc) || ''; } catch (e) { place = ''; }
+    }
     return {
-      label: clue ? clue.label : '', place: clue ? clue.place : '', time: clue ? clue.date : '',
-      tag: clue ? clue.tags : '', name: name, place2: place2, time2: findTimeHint()
+      label: label || '那个人',
+      place: place || '那边',
+      time: clue && clue.date ? clue.date : '',
+      tag: tags || label || '那个人',
+      name: name, place2: place || '那边',
+      time2: timeHintOfDate(clue && clue.date) || findTimeHint()
     };
+  }
+
+//__U66a findTextClean__
+  /* 旧存档里的寻人帖可能是在 label / place 为空时生成的；
+   * 渲染时补一次，避免已经写进存档的“，下午的那边”继续露出来。 */
+  function findTextClean(text, p) {
+    var t = String(text == null ? '' : text);
+    if (!t) return t;
+    var name = '';
+    try { name = postTargetNameOf(p) || (p && p.targetName) || ''; } catch (e) { name = ''; }
+    var place = '';
+    if (name) {
+      try { place = findNpcPlace(name) || findPlaceOf(name) || ''; } catch (e) { place = ''; }
+    }
+    t = t.replace(/\{(label|tag|place|time|act)\}/g, function (m, k) {
+      if (k === 'place') return place || '那边';
+      if (k === 'time') return '最近';
+      if (k === 'act') return '在附近';
+      return '那个人';
+    });
+    if (/^[，！？、；：]/.test(t)) t = '那个人' + t;
+    if (place && p && p.type === '寻人') t = t.split('那边').join(place);
+    var timeHint = '';
+    try {
+      var clue = postClueOf(p);
+      if (clue && clue.date) timeHint = timeHintOfDate(clue.date);
+    } catch (e) { timeHint = ''; }
+    if (!timeHint && p && isFinite(Number(p.createdAt))) {
+      timeHint = timeHintOfHour(Math.floor(Number(p.createdAt) % 24));
+    }
+    if (timeHint && p && p.type === '寻人') {
+      t = t.replace(/凌晨|上午|下午|晚上|深夜/g, timeHint);
+    }
+    return t;
   }
 
 //__U67 findClueFor__
@@ -2000,7 +2098,7 @@
     if (!list.length) h += makeNote('这里还没有线索。').outerHTML;
     list.forEach(function (c) {
       h += '<div class="ccc-find-clue"><div class="label">' + escHtml(c.label) + '</div>' +
-        '<div class="meta">' + escHtml(c.date) + ' · ' + escHtml(c.place) + '</div>' +
+        '<div class="meta">' + escHtml(formatFindDate(c.date)) + ' · ' + escHtml(c.place) + '</div>' +
         '<div class="tag">' + escHtml(c.tags) + '</div>' +
         (c.usedPost ? '<div class="meta" style="color:#e8b84a">已有帖子记录</div>' : '') +
         (c.foundDay ? '<div class="meta" style="color:#8fd8a8">已找到 · 第 ' + c.foundDay + ' 天</div>' : '') +
@@ -2071,7 +2169,32 @@
     var mi = Math.floor(abs / len);
     var day = abs - mi * len + 1;
     var idx = ((mi % months.length) + months.length) % months.length;
-    return { month: months[idx], day: day };
+    return { month: idx + 1, day: day };
+  }
+
+//__U72d2 formatFindDate__
+  /* 旧存档里的线索日期是 “Autumber 8 日 00:48”；显示时统一成 5月8号 00:48。 */
+  function formatFindDate(date) {
+    var text = String(date || '');
+    var m = text.match(/^(\S+)\s+(\d+)\s*[日号]\s+(\d{1,2}):(\d{2})$/);
+    if (m) {
+      var months = findMonths();
+      var idx = -1;
+      var key = String(m[1] || '').toLowerCase();
+      for (var i = 0; i < months.length; i++) {
+        if (String(months[i] || '').toLowerCase() === key) { idx = i; break; }
+      }
+      /* 旧档里偶尔会写成季节名；按季节落到对应月份，至少不显示英文。 */
+      if (idx < 0) {
+        if (key.indexOf('autumn') === 0) idx = 4;
+        else if (key.indexOf('spring') === 0) idx = 1;
+        else if (key.indexOf('summer') === 0) idx = 2;
+        else if (key.indexOf('winter') === 0) idx = 6;
+      }
+      if (idx < 0) idx = Math.max(0, Math.min(months.length - 1, (Number(V().month) || 0)));
+      return (idx + 1) + '月' + Number(m[2]) + '号 ' + findPad2(m[3]) + ':' + m[4];
+    }
+    return text;
   }
 
 //__U73 findClockText__
@@ -2081,7 +2204,7 @@
     var hour = Math.floor(h % 24);
     var min = Math.floor((h - Math.floor(h)) * 60);
     var d = findDateOf(at);
-    return (d ? d.month + ' ' + d.day + ' 日 ' : '') + findPad2(hour) + ':' + findPad2(min);
+    return (d ? d.month + '月' + d.day + '号 ' : '') + findPad2(hour) + ':' + findPad2(min);
   }
 
 //__U74 findShortClock__
@@ -2201,7 +2324,8 @@
         '<div class="ccc-find-thread-main">' +
           '<div class="ccc-find-thread-title"><span class="ccc-find-type' + (seek ? ' seek' : '') + '">' + label + '</span>' +
             '<b>' + ccc20Esc(p.title) + '</b></div>' +
-          '<div class="ccc-find-snippet">' + ccc20Esc(String(p.body || '').split('\n')[0]) + '</div>' +
+          '<div class="ccc-find-snippet">' + ccc20Esc(
+        String(p.player ? (p.body || '') : findTextClean(p.body || '', p)).split('\n')[0]) + '</div>' +
           '<div class="ccc-find-thread-meta"><span class="who">' + ccc20Esc(author) + '</span>' + gb +
             '<span>' + findPostTimeText(p) + '</span><span class="ccc-find-awards">' + awards + '</span></div>' +
         '</div>' +
@@ -2271,6 +2395,7 @@
     } else {
       h += '<input class="ccc-find-input" id="findTitle" value="' + escHtml(d.title) + '" placeholder="标题">' +
         '<textarea class="ccc-find-input" id="findBody" placeholder="正文">' + escHtml(d.body) + '</textarea>';
+      var askTarget = null;
       if (d.type === '寻人') {
         var avail = (s.find.clues || []).filter(function (c) { return c.status === 'searching' && !c.usedPost; });
         if (d.clueId) {
@@ -2279,10 +2404,14 @@
           h += '<div class="ccc-find-attach" id="findAttach">＋ 上传线索（点下面的线索）</div>';
           h += '<div class="ccc-find-picks">' + avail.map(function (c) {
             return '<button class="ccc-find-pick" data-clue="' + c.id + '">' + escHtml(c.label) +
-              '<br><span>' + escHtml(c.date) + ' · ' + escHtml(c.place) + '</span></button>';
+              '<br><span>' + escHtml(formatFindDate(c.date)) + ' · ' + escHtml(c.place) + '</span></button>';
           }).join('') + '</div>';
         } else {
           h += '<div class="ccc-find-note" style="color:#e08a8a">没有可用的线索：先去「线索」页确认或发现一条线索，再来发寻人贴。</div>';
+        }
+        if (!d.clueId) {
+          h += '<div class="ccc-find-note" style="color:#e08a8a">' +
+            escHtml(d.error || '先上传一条线索。') + '</div>';
         }
       } else {
         var wants = d.wantTags || [];
@@ -2300,16 +2429,36 @@
                 '" data-extra="' + x[0] + '">' + x[1] + '</button>';
             }).join('') + '</div>';
         }
+        if (wants.length) {
+          try { askTarget = pcAskTarget(s, wants, extras); } catch (e) { askTarget = null; }
+        }
         var total = wants.length + extras.length;
+        var cost = total * 1000;
+        var money = Number(V().pcmoney) || 0;
         h += '<div class="ccc-find-note">已选 ' + total + ' 项 · 合计 <b style="color:#f5c56b">¥' +
-          (total * 1000) + '</b></div>';
+          cost + '</b></div>';
+        var warn = d.error;
+        if (!warn) {
+          if (!wants.length) warn = '先选至少一个体征。';
+          else if (!askTarget) warn = '没有同时满足这些条件的人：换一两个条件，或者先去认识更多人。';
+          else if (cost > money) warn = '余额不足：需要 ¥' + cost + '，你现在只有 ¥' + money + '。';
+        }
+        if (warn) h += '<div class="ccc-find-note" style="color:#e08a8a">' + escHtml(warn) + '</div>';
         h += '<div class="ccc-find-note">主角模板（超色情，填好还能改）：</div>' +
           '<div class="ccc-find-picks">' + PC_ASK_COPY.map(function (t, i) {
             return '<button class="ccc-find-pick" data-pctpl="' + i + '">模板 ' + (i + 1) +
               '<br><span>' + escHtml(t.title) + '</span></button>';
           }).join('') + '</div>';
       }
-      var canPub = d.type !== '求屌' || ((d.wantTags || []).length > 0);
+      var canPub;
+      if (d.type === '寻人') {
+        canPub = !!d.clueId;
+      } else {
+        var wantCount = (d.wantTags || []).length;
+        var extraCount = (d.extraCats || []).length;
+        canPub = wantCount > 0 && !!askTarget &&
+          (wantCount + extraCount) * 1000 <= (Number(V().pcmoney) || 0);
+      }
       h += '<div class="ccc-find-actions"><button class="ccc-btn" id="findPublish"' +
         (canPub ? '' : ' disabled') + '>发帖</button>' +
         '<button class="ccc-btn" id="findCancel">取消</button></div>';
@@ -2319,6 +2468,7 @@
     Array.prototype.forEach.call(root.querySelectorAll('[data-type]'), function (b) {
       b.onclick = function () {
         d.type = b.getAttribute('data-type');
+        d.error = '';
         d.wantTags = [];
         d.extraCats = [];
         d.title = d.type === '寻人' ? '找人：有眼熟的姐妹吗' : '求屌：推荐一个也行';
@@ -2341,6 +2491,7 @@
         var arr = d.wantTags || (d.wantTags = []);
         var i = arr.indexOf(k);
         if (i >= 0) arr.splice(i, 1); else arr.push(k);
+        d.error = '';
         S._findDraft = d;
         renderFindCompose(root, s);
       };
@@ -2351,6 +2502,7 @@
         var arr = d.extraCats || (d.extraCats = []);
         var i = arr.indexOf(k);
         if (i >= 0) arr.splice(i, 1); else arr.push(k);
+        d.error = '';
         S._findDraft = d;
         renderFindCompose(root, s);
       };
@@ -5932,7 +6084,7 @@
       var vars = {
         label: fake ? fakeLabel : (real.tag || real.label),
         tag: fake ? fakeLabel : (real.tag || real.label),
-        place: fake ? findWrongPlace(real.place) : (real.place || '那边'),
+        place: fake ? findWrongPlace(real.place) : real.place,
         time: fake ? times[Math.floor(Math.random() * times.length)] : (real.time2 || '最近'),
         act: acts[Math.floor(Math.random() * acts.length)]
       };
@@ -5962,10 +6114,17 @@
 //__U115 findPublish__
   function findPublish(root, s, d) {
     var fa = findPostAuthor(s);
+    d.error = '';
     if (!d.type) { log('先选帖子类型。'); return; }
     boardEnsure(s);
     if (d.type === '寻人') {
-      if (!d.clueId) { log('先上传一条线索。'); return; }
+      if (!d.clueId) {
+        d.error = '先上传一条线索。';
+        S._findDraft = d;
+        log(d.error);
+        renderFindCompose(root, s);
+        return;
+      }
       var clue = s.find.clues.filter(function (c) { return c.id === d.clueId; })[0];
       var pid = 'm' + Date.now();
       if (clue) clue.usedPost = pid;
@@ -5984,27 +6143,37 @@
       if (!(S.loaded && S.loaded.succ)) extras = [];
       var cost = (wants.length + extras.length) * 1000;
       var target = pcAskTarget(s, wants, extras);
-      if (target && (V().pcmoney || 0) < cost) { log('钱不够：需要 ¥' + cost); return; }
-      if (target) V().pcmoney = (Number(V().pcmoney) || 0) - cost;
+      if (!target) {
+        var noTarget = '没有同时满足这些条件的人：换一两个条件，或者先去认识更多人。';
+        d.error = noTarget;
+        S._findDraft = d;
+        log(noTarget);
+        renderFindCompose(root, s);
+        return;
+      }
+      if ((V().pcmoney || 0) < cost) {
+        var msg = '钱不够：找到匹配的人需要 ¥' + cost + '，你现在只有 ¥' + (Number(V().pcmoney) || 0) + '。';
+        d.error = msg;
+        S._findDraft = d;
+        log(msg);
+        renderFindCompose(root, s);
+        return;
+      }
+      V().pcmoney = (Number(V().pcmoney) || 0) - cost;
       var cpost = {
         id: 'm' + Date.now(), type: '求屌', author: fa.author, authorGender: 'female', anonymous: fa.anonymous,
         title: d.title || '重金求屌：求个推荐', body: d.body,
-        paid: !!target, accepted: false, solved: false, player: true,
+        paid: true, accepted: false, solved: false, player: true,
         targetName: target ? target.name : '', targetGender: 'male',
         targetTag: wants.length ? turnonLabel(wants[0]) : '',
-        wantTags: wants, extraCats: extras, noMatch: !target,
+        wantTags: wants, extraCats: extras, noMatch: false,
         createdAt: gameHours(), nextCommentAt: null, comments: []
       };
-      /* 有匹配的人才有评论；没有就帖子照发、没人回，也不收费。 */
-      if (target) {
-        var cauthor = { name: fa.author, persona: '闷骚' };
-        var citems = buildAskComments(s, cpost, cauthor);
-        scheduleFindComments(cpost, citems);
-      }
+      /* 走到这里一定有匹配对象：生成评论，正常收费。 */
+      var cauthor = { name: fa.author, persona: '闷骚' };
+      var citems = buildAskComments(s, cpost, cauthor);
+      scheduleFindComments(cpost, citems);
       s.find.posts.unshift(cpost);
-      if (!target) {
-        try { log('没有同时满足这些条件的人：帖子发出去了，但没人回（这次不收费）。'); } catch (e) { }
-      }
     }
     S._findCompose = false;
     S._findPost = s.find.posts[0].id;
@@ -6036,7 +6205,7 @@
         '<div class="ccc-find-author-main"><div class="ccc-find-author-line"><b>' + escHtml(author) + '</b>' +
           '<span>' + findPostTimeText(p) + '</span></div>' +
           '<div class="ccc-find-awards">' + awards + '</div></div></div>' +
-      '<div class="ccc-find-detail-body">' + escHtml(p.body || '') + '</div>' +
+      '<div class="ccc-find-detail-body">' + escHtml(p.player ? (p.body || '') : findTextClean(p.body || '', p)) + '</div>' +
       (p.solved ? '<div class="ccc-find-solved">✓ 已解决 · 评论已关闭</div>' : '') +
       '<div class="ccc-find-cmt-head-row"><b>全部回复</b><span>' + ((p.comments || []).length) + ' 条</span></div>' +
       '<div class="ccc-find-cmt-list">';
@@ -6053,7 +6222,7 @@
             (c.truth === true ? '<span class="mark ok">✓ 真</span>' : (c.truth === false ? '<span class="mark no">✗ 假</span>' : '')) +
           '</div>' +
           '<div class="ccc-find-awards">' + findAwardChips(c.who, false, !!c.anonymous) + '</div>' +
-          '<div class="ccc-find-cmt-text">' + escHtml(c.text) + '</div>';
+          '<div class="ccc-find-cmt-text">' + escHtml(c.who === 'PC' ? c.text : findTextClean(c.text, p)) + '</div>';
       if (c.attach) {
         if (c.attach.fake) {
           if (c.fakeTried) h += '<div class="ccc-find-note" style="color:#c9a2b4">这条附件对不上，没有可用线索。</div>';
@@ -6062,7 +6231,7 @@
           h += '<button class="ccc-btn" data-expand="' + i + '">' + (c.expanded ? '收起附件' : '查看附件') + '</button>';
           if (c.expanded) {
             h += '<div class="ccc-find-attachclip"><b>附件：' + escHtml(c.attach.label) + '</b><br>' +
-              '<span>' + escHtml(c.attach.date) + ' · ' + escHtml(c.attach.place) + '</span><br>' +
+              '<span>' + escHtml(formatFindDate(c.attach.date)) + ' · ' + escHtml(c.attach.place) + '</span><br>' +
               '<button class="ccc-btn" data-accept="' + i + '">接受附件</button></div>';
           }
         } else if (c.attach.claimable === false) {
@@ -6073,7 +6242,7 @@
             h += '<button class="ccc-btn" data-expand="' + i + '">' + (c.expanded ? '收起附件' : '查看附件') + '</button>';
             if (c.expanded) {
               h += '<div class="ccc-find-attachclip"><b>附件：' + escHtml(c.attach.label) + '</b><br>' +
-                '<span>' + escHtml(c.attach.date) + ' · ' + escHtml(c.attach.place) + '</span><br>' +
+                '<span>' + escHtml(formatFindDate(c.attach.date)) + ' · ' + escHtml(c.attach.place) + '</span><br>' +
                 '<button class="ccc-btn" data-nope="' + i + '">不感兴趣</button></div>';
             }
           }
@@ -6270,7 +6439,7 @@
       return {
         label: real.tag || real.label,
         tag: real.tag || real.label,
-        place: real.place || '那边',
+        place: real.place,
         time: real.time2 || '最近',
         act: acts[Math.floor(Math.random() * acts.length)]
       };
@@ -6782,7 +6951,7 @@
       }
       if (!tpl) return null;
       var tvars = {
-        label: turnonLabel(focusTag || (target ? target.tag : '')),
+        label: turnonLabel(focusTag || (target ? target.tag : '')) || (kind === 'miss' ? '那个人' : '这种'),
         traits: joinTraits((wantTags || []).map(turnonLabel)),
         place: target ? target.place : '',
         time: target ? target.time : '',
@@ -9596,7 +9765,7 @@
     box.appendChild(actions);
 
     back.appendChild(box);
-    document.body.appendChild(back);
+    mountOverlay(back);
   }
 
 //__U253 renderBoardDetail__
@@ -10226,6 +10395,10 @@
     ccc20Svg: ccc20Svg,
     ccc20TagLabels: ccc20TagLabels,
     ccc20Top: ccc20Top,
+    mountOverlay: mountOverlay,
+    overlayHost: phoneOverlayHost,
+    findTextClean: findTextClean,
+    formatFindDate: formatFindDate,
     checkBoardSeen: checkBoardSeen,
     claimAupReward: claimAupReward,
     discoverClue: discoverClue,
@@ -10357,8 +10530,7 @@
     vanillaTurnoffs: vanillaTurnoffs,
     vanillaTurnons: vanillaTurnons
   };
-  S.app.version = '0.86.1';
-  S.cccVersion = '0.86.1';
+  S.app.version = '0.86.2';
   S.app.loaded = true;
   S.loaded.app = true;
   core.mount('app');

@@ -507,12 +507,8 @@
   }
 
 //__U50 nectarBodyAdd__
-  function nectarBodyAdd(name) {
+  function pushNectarBody(name, p, ml) {
     var s = ensureState();
-    var p = npcFemaleProfile(name);
-    if (!p) return 0;
-    var ml = nextNpcShot(p);
-    if (!(ml > 0)) return 0;
     var body = null, fx = null;
     (p.specials || []).forEach(function (x) {
       if (x.type === 'body') body = x.name;
@@ -526,6 +522,27 @@
     });
     log(name + ' 的爱液 ' + ml + ' ml 落在你身上（' + NECTAR_DRY_HOURS + ' 小时内可吸收）。');
     return ml;
+  }
+
+//__U50a nectarBodyAdd__
+  function nectarBodyAdd(name) {
+    var p = npcFemaleProfile(name);
+    if (!p) return 0;
+    var ml = nextNpcShot(p);
+    if (!(ml > 0)) return 0;
+    return pushNectarBody(name, p, ml);
+  }
+
+//__U50b drainNectarBody__
+  /* 0.86.1：女性榨干用。剩余爱液全部落到 PC 体表（可吸收），不再走双袋。 */
+  function drainNectarBody(name, ml) {
+    var p = npcFemaleProfile(name);
+    if (!p) return 0;
+    var left = Math.max(0, Number(p.cur) || 0);
+    var moved = round1(Math.min(left, ml == null ? left : Math.max(0, Number(ml) || 0)));
+    p.cur = round1(Math.max(0, left - moved));
+    if (!(moved > 0.05)) return 0;
+    return pushNectarBody(name, p, moved);
   }
 
 //__U51 absorbNectarBody__
@@ -3266,6 +3283,41 @@
     log('深宫直送：' + donor + ' 射入储精袋 ' + stored.toFixed(1) + ' ml' + (wasted > 0 ? '，溢出 ' + wasted.toFixed(1) + ' ml。' : '。'));
   }
 
+//__U262a addCumCovering__
+  function addCumCovering(loc, donor) {
+    var pc = V() && V().pc;
+    if (!pc || !pc.cum_covering) return;
+    var cur = pc.cum_covering[loc];
+    if (Array.isArray(cur)) cur.push(donor);
+    else if (typeof cur === 'number') pc.cum_covering[loc] = cur + 1;
+    else pc.cum_covering[loc] = [donor];
+  }
+
+//__U262b storeDrain__
+  /* 0.86.1 榨干专用：装得下的进储精袋，装不下的留成体内残留（可吸收）。
+   * 不走 storeDirect，避免「超过袋上限就蒸发」和 removeOneCum 多删残留。 */
+  function storeDrain(loc, donor, ml, profile) {
+    var s = ensureState();
+    var space = Math.max(0, bagFree(s, 'L') + bagFree(s, 'R'));
+    var stored = round1(Math.min(space, ml));
+    var rest = round1(Math.max(0, ml - stored));
+    if (stored > 0.05) {
+      addToPool(loc, stored, donor, {
+        flavor: profile && profile.flavor ? profile.flavor.name : null,
+        special: profile && profile.special ? profile.special.name : null,
+        specials: profile ? getSpecials(profile).map(function (x) { return x.name; }) : []
+      });
+      s.totalMl += stored;
+      noteNpcMl(donor, stored);
+    }
+    if (rest > 0.05) {
+      addDeposit(loc, donor, rest, profile);
+      addCumCovering(loc, donor);
+    }
+    if (profile) profile.harvested = true;
+    return { stored: stored, rest: rest };
+  }
+
 //__U263 onPcOrgasm__
   function onPcOrgasm(pc, target) {
     var s = ensureState();
@@ -3342,10 +3394,34 @@
         onPcOrgasm(donor, target);
         return;
       }
-      /* 0.54.0：女性 NPC 高潮 → 体表爱液（原版没有这个状态） */
+      /* 0.54.0：女性 NPC 高潮 → 体表爱液（原版没有这个状态）。
+       * 0.86.1：每个参与者独立体力；爱液见底时照样扣体力 + 干射文本。 */
       var fName = donor && (donor.person || donor.name) || '';
-      if (fName && target && target.is_pc && isStrictFemale(fName)) {
-        try { nectarBodyAdd(fName); } catch (eF) { }
+      var dEnc = V() && V().encounter;
+      var dSt = dEnc ? ensureEncStamina(dEnc) : null;
+      var dEntry = (dSt && fName) ? stamEntryOf(dSt, fName) : null;
+
+      /* 没有液体档案的参与者（非男非女）：只结算体力 + 通用干射。 */
+      if (fName && target && target.is_pc && dEntry && dEntry.kind === 'other') {
+        spendNpcStamina(npcStamCost(), null, fName);
+        if (!dEntry.drained) {
+          pushEncText(dryLine(fName, 'other'));
+          log('干射：' + fName + ' 已经没有体力了。');
+        }
+        return;
+      }
+
+      var femaleDonor = !!(fName && isStrictFemale(fName));
+      if (fName && target && target.is_pc && femaleDonor) {
+        var femShot = 0;
+        try { femShot = nectarBodyAdd(fName); } catch (eF) { femShot = 0; }
+        if (dEntry && !dEntry.drained) {
+          spendNpcStamina(npcStamCost('vagina'), 'vagina', fName);
+          if (femShot <= 0 && !dEntry.drained) {
+            pushEncText(dryLine(fName, 'female'));
+            log('干射：' + fName + ' 已经没有爱液，体力照扣。');
+          }
+        }
         return;
       }
       var t = resolveTarget(donor, target);
@@ -3384,14 +3460,14 @@
           if (shot > 0 && shotBonus > 0) {
             log('滋养：' + skillLabel(shotSkill) + ' 让这一发射精量 +' + shotBonus + ' ml。');
           }
+          var est = ensureEncStamina(enc);
           if (shot > 0) {
-            var est = ensureEncStamina(enc);
             if (nourishLevel('Dancing') >= 1 && enc && !enc._cccDanceArousal) {
               addNeed(NEED.arousal, 10);
               enc._cccDanceArousal = true;
             }
             if (nourishLevel('Dancing') >= 2 && enc && !enc._cccDanceStam) {
-              spendNpcStamina(1, landed);
+              spendNpcStamina(1, landed, donorName);
               enc._cccDanceStam = true;
             }
             if (techLevel('rhythm') >= 1 && rhythmParts.length >= 3 && enc && !enc._cccRhythmNeed) {
@@ -3403,17 +3479,17 @@
               est.flash = '节奏 · +1';
               enc._cccRhythmStam = true;
             }
-            if (techLevel('pressure') >= 1 && est && est.npcMax > 0 && est.npc / est.npcMax <= 0.5 && enc && !enc._cccPressureNeed) {
+            if (techLevel('pressure') >= 1 && dEntry && dEntry.npcMax > 0 && dEntry.npc / dEntry.npcMax <= 0.5 && enc && !enc._cccPressureNeed) {
               addNeed(NEED.satisfaction, 50);
               enc._cccPressureNeed = true;
             }
-            if (techLevel('pressure') >= 2 && est && est.npcMax > 0 && est.npc / est.npcMax <= 0.3 && enc) {
+            if (techLevel('pressure') >= 2 && dEntry && dEntry.npcMax > 0 && dEntry.npc / dEntry.npcMax <= 0.3 && enc) {
               enc._cccPressure2 = true;
             }
-            if (techLevel('pressure') >= 3 && est && est.npc <= 0 && enc && !enc._cccPressure3) {
+            if (techLevel('pressure') >= 3 && dEntry && dEntry.npc <= 0 && enc && !enc._cccPressure3) {
               est.pc = Math.min(est.pcMax, est.pc + 1);
               est.flash = '压制 · +1';
-              spendNpcStamina(1, landed);
+              spendNpcStamina(1, landed, donorName);
               enc._cccPressure3 = true;
             }
             if (techLevel('aftertaste') >= 3 && aftertasteActive(s, donorName)) {
@@ -3476,9 +3552,17 @@
             else addDeposit(landed, donorName, shot, profile);
             // 0.6.0：内射文本（写进遭遇正文，不弹窗）+ 体力对抗
             pushCreampieText(profile, landed);
-            spendNpcStamina(npcStamCost(shotPart || landed), landed);
             fireLoadout('npcCum');
             fireMaleCum(profile, { direct: direct, palate: palateInto > 0 });
+          }
+          /* 0.86.1：体力按「射精」结算，不按「有没有 ml」结算。
+           * 干射（profile.cur 见底）和空射也要扣，否则「再来一炮」永远结束不了。 */
+          if (dEntry && !dEntry.drained) {
+            spendNpcStamina(npcStamCost(shotPart || landed), landed, donorName);
+            if (shot <= 0 && !dEntry.drained) {
+              pushEncText(dryLine(donorName, 'male'));
+              log('干射：' + donorName + ' 已经没有精液，体力照扣。');
+            }
           }
         }
         // profile 为 null（无阴茎 / 非男性档案）时不写 deposit：
@@ -7865,19 +7949,59 @@
       ]
     },
     {
-      id: 'encounter', title: '遭遇与体力', sub: '对抗条、扣体力、余韵',
+      id: 'encounter', title: '遭遇与体力', sub: '对抗条、谁扣体力、榨干与结束',
       secs: [
         { h: '对抗条', p: [
-          '一条对抗条：左粉（你）/ 右蓝（他）；位置是双方剩余比例之比。',
-          '只有「高潮 / 射精」扣体力，没有每轮消耗。'
+          '一条对抗条：左边是你，右边是对方；中间的白线是双方剩余体力的分界。',
+          '只有一个对方时，右边就是他 / 她一个人；群交时右边按人分成几段，每段写名字，头顶写出各自的数值。',
+          '每段的长短只表示这个人还剩多少体力，不影响别人。'
         ] },
-        { h: '数值', p: [
-          '你每次高潮 -' + ENC_STAM_PC + ' 体力；他每次射精 -' + ENC_STAM_NPC + '；任一条归零就结束。',
-          '技艺「余韵」在结束后按高潮次数回满足 / 体力。'
+        { h: '谁扣体力', p: [
+          '只有高潮 / 射精扣体力，普通动作和回合不扣。',
+          function () { return '你每次高潮 -' + ENC_STAM_PC + '；对方每次高潮（男方射精 / 女方到）通常 -' + ENC_STAM_NPC + '。'; },
+          '精液或爱液已经见底时，对方的高潮仍然扣体力，并出现「干射」描写；不会因为「没东西可射」就白拿一轮。',
+          '滋养和技艺可以让你少扣 1 点，或让对方某些玩法多扣 1 点。'
+        ] },
+        { h: '榨干与结束', p: [
+          '某个人体力归零 = 被榨干：他 / 她剩下的精液或爱液全归你，然后退出对抗条（还在场景里，只是之后只能干射）。',
+          '群交时榨干一个不会结束，其他人继续；只有所有人都被榨干，或者你自己力竭，遭遇才结束。',
+          '中途加入的人会自动补一段满体力；离开的人从条上消失。'
+        ] },
+        { h: '余韵', p: [
+          '技艺「余韵」在结束后按你的高潮次数回满足 / 体力；下一场开始可能多带 1 点体力。'
         ] },
         { h: '落点', p: [
           '内射落点决定进袋 / 进肉鼎 / 记图鉴；「深宫直送」会直接进存储。',
-          '射精量受技能、tag、遭遇技巧影响。'
+          '射精量受技能、对方身上的特殊效果和遭遇里的技巧影响。'
+        ] }
+      ]
+    },
+    {
+      id: 'limits', title: '体力与液体上限', sub: '双方体力、精液 / 爱液能存多少、多久回满',
+      secs: [
+        { h: '你的体力', p: [
+          '每场遭遇开始时，你的体力基本是满的；上限由体格、身体锻炼和滋养决定。',
+          '体力只在你自己高潮时扣，普通动作和回合不扣。',
+          '体力见底就会撑不住，遭遇结束；「意志力」滋养可以让你第一次见底时保留 1 点。'
+        ] },
+        { h: '对方的体力', p: [
+          '对方也有一条自己的体力，上限由体格决定；每场遭遇开始时是满的。',
+          '对方每次高潮扣体力；即使已经射不出 / 喷不出，也照样扣，并会出现「干射」的描写。',
+          '对方体力见底就是「榨干」：剩下的精液 / 爱液全归你，这个人退出对抗条；群交里其他人继续。'
+        ] },
+        { h: '精液上限与恢复', p: [
+          '每个男性有自己的精液上限，通常在 5–20 毫升之间；体格越好，能存的越多。',
+          '每 ' + RECOVER_TICK_HOURS + ' 小时恢复 1–3 毫升，回到上限就停；所以刚被榨干的人，短时间内再来也射不出多少。',
+          '人物卡上会写「精液 当前 / 上限」和恢复速度；没被榨过的时候通常会慢慢回到满。'
+        ] },
+        { h: '爱液上限与恢复', p: [
+          '每个女性也有自己的爱液上限，范围和恢复节奏跟精液一样：5–20 毫升，每 ' + RECOVER_TICK_HOURS + ' 小时回 1–3 毫升。',
+          '她到的时候会按当时有多少留下爱液；见底时也会出现「干射」描写。',
+          '榨干她时，剩下的爱液会全部落到你身上，' + NECTAR_DRY_HOURS + ' 小时内可以吸收。'
+        ] },
+        { h: '别和你的袋子搞混', p: [
+          '这里的上限是「对方身体里能存多少」，不是「你能装多少」。',
+          '你能装多少看储精袋：每侧 10 / 30 / 80 毫升；袋子满了，多出来的会留在体内，之后还能吸收。'
         ] }
       ]
     },
@@ -11417,23 +11541,97 @@
     });
   }
 
-//__U506 ensureEncStamina__
+//__U506 stamPartnerNames__
+  function stamPartnerNames(enc) {
+    var names = [];
+    if (enc && typeof enc.partners === 'function') {
+      try {
+        (enc.partners() || []).forEach(function (p) {
+          var n = p && (p.person || p.name) || '';
+          if (n && n !== 'PC' && names.indexOf(n) < 0) names.push(n);
+        });
+      } catch (e) { names = []; }
+      return names;
+    }
+    /* 无头测试桩 / 旧环境没有 partners()：退回 $partner1..N */
+    var v = V() || {};
+    for (var i = 1; i <= 8; i++) {
+      var pp = v['partner' + i];
+      var nn = pp && (pp.person || pp.name) || '';
+      if (nn && nn !== 'PC' && names.indexOf(nn) < 0) names.push(nn);
+    }
+    return names;
+  }
+
+//__U506a makeStamEntry__
+  function makeStamEntry(name) {
+    if (!name || name === 'PC') return null;
+    var female = isStrictFemale(name);
+    var profile = null;
+    try { profile = female ? npcFemaleProfile(name) : npcProfile(name); } catch (e) { profile = null; }
+    var kind = profile ? (female ? 'female' : 'male') : 'other';
+    var max = npcStaminaMax(profile || { name: name });
+    return { name: name, kind: kind, npc: max, npcMax: max, drained: false };
+  }
+
+//__U506b stamEntryOf__
+  function stamEntryOf(st, name) {
+    if (!st || !Array.isArray(st.npcs)) return null;
+    for (var i = 0; i < st.npcs.length; i++) {
+      if (st.npcs[i].name === name) return st.npcs[i];
+    }
+    return null;
+  }
+
+//__U506c syncStamEntries__
+  function syncStamEntries(enc, st) {
+    var names = stamPartnerNames(enc);
+    var list = [];
+    names.forEach(function (name) {
+      var e = stamEntryOf(st, name);
+      if (!e) {
+        e = makeStamEntry(name);
+        if (e) st.npcs.push(e);
+      }
+      if (e) list.push(e);
+    });
+    /* 按当前 partners 顺序重排；中途离场的人从条上移除。 */
+    st.npcs = list;
+    st.active = st.npcs.length > 0 && enc.consensual !== false;
+    return st;
+  }
+
+//__U506d defineStamAliases__
+  /* 旧 UI / 旧测试还在读 st.npc / st.npcMax / st.name / st.kind / st.drained；
+   * 这里把它们映射到第一条 NPC，保持单人遭遇的兼容。 */
+  function defineStamAliases(st) {
+    function first() { return st.npcs && st.npcs[0] || null; }
+    function def(key, get, set) {
+      Object.defineProperty(st, key, { configurable: true, enumerable: false, get: get, set: set });
+    }
+    def('npc', function () { var e = first(); return e ? e.npc : 0; },
+      function (v) { var e = first(); if (e) e.npc = Math.max(0, Number(v) || 0); });
+    def('npcMax', function () { var e = first(); return e ? e.npcMax : 0; },
+      function (v) { var e = first(); if (e) e.npcMax = Math.max(0, Number(v) || 0); });
+    def('name', function () { var e = first(); return e ? e.name : ''; }, function () { });
+    def('kind', function () { var e = first(); return e ? e.kind : ''; }, function () { });
+    def('drained', function () {
+      return st.npcs.length > 0 && st.npcs.every(function (e) { return e.drained; });
+    }, function (v) { if (v) st.npcs.forEach(function (e) { e.drained = true; }); });
+  }
+
+//__U506e ensureEncStamina__
   function ensureEncStamina(enc) {
     enc = enc || (V() && V().encounter);
     if (!enc) return null;
-    if (enc.cccStam && enc.cccStam.v === 1) return enc.cccStam;
+    if (enc.cccStam && enc.cccStam.v === 2) return syncStamEntries(enc, enc.cccStam);
     var s = ensureState();
-    var name = primaryPartnerName();
-    var profile = name ? npcProfile(name) : null;
-    var npcMax = npcStaminaMax(profile);
     var pcMax = pcStaminaMax();
     var st = {
-      v: 1,
+      v: 2,
       pc: pcMax, pcMax: pcMax,
-      npc: npcMax, npcMax: npcMax,
-      name: profile ? profile.name : '',
-      active: npcMax > 0 && enc.consensual !== false,
-      drained: false,
+      npcs: [],
+      active: false,
       collapsed: false,
       flash: ''
     };
@@ -11441,8 +11639,30 @@
       st.pc = Math.min(st.pcMax, st.pc + Number(s.aftercareRest));
       s.aftercareRest = 0;
     }
+    /* 旧 v1 体力对象（只在热重载时可能出现）：迁移成单人条目。 */
+    if (enc.cccStam && enc.cccStam.v === 1) {
+      var old = enc.cccStam;
+      st.pc = old.pc; st.pcMax = old.pcMax || st.pcMax;
+      st.collapsed = !!old.collapsed;
+      if (old.name) {
+        st.npcs.push({
+          name: old.name, kind: old.kind || 'male',
+          npc: old.npc, npcMax: old.npcMax || old.npc, drained: !!old.drained
+        });
+      }
+    }
+    defineStamAliases(st);
     enc.cccStam = st;
-    triggerBodyTagPhase(profile, 'start', enc);
+    syncStamEntries(enc, st);
+    var firstProfile = null;
+    for (var i = 0; i < st.npcs.length; i++) {
+      var e = st.npcs[i];
+      try {
+        firstProfile = e.kind === 'female' ? npcFemaleProfile(e.name) : npcProfile(e.name);
+      } catch (err) { firstProfile = null; }
+      if (firstProfile) break;
+    }
+    triggerBodyTagPhase(firstProfile, 'start', enc);
     fireLoadout('start');
     applyPartBuff('Face', 'start', enc);
     return st;
@@ -11451,7 +11671,10 @@
 //__U507 encRatio__
   function encRatio(st) {
     var a = st.pcMax > 0 ? Math.max(0, st.pc) / st.pcMax : 0;
-    var b = st.npcMax > 0 ? Math.max(0, st.npc) / st.npcMax : 0;
+    var b = 0;
+    (st.npcs || []).forEach(function (e) {
+      if (e.npcMax > 0) b += Math.max(0, e.npc) / e.npcMax;
+    });
     if (a + b <= 0) return 0.5;
     return Math.max(0, Math.min(1, a / (a + b)));
   }
@@ -11467,6 +11690,14 @@
   function pickSeeded(list, seed) {
     if (!Array.isArray(list) || !list.length) return '';
     return list[Math.floor(hash01(seed) * list.length) % list.length];
+  }
+
+//__U509a dryLine__
+  /* 干射文本按人写，群交里能看出是谁在干射。 */
+  function dryLine(name, kind) {
+    var who = name || '对方';
+    if (kind === 'female' || kind === 'other') return '（' + who + '）很明显无法再继续战斗了';
+    return '（' + who + '）尝试射精但是很明显失败了';
   }
 
 //__U510 CREAMPIE_TAG__
@@ -11520,6 +11751,48 @@
     '他求你别再动了。你只是收紧了一下，把最后那点也吸了出来。'
   ];
 
+//__U512b EMPTY_DRAIN_LINES__
+  var EMPTY_DRAIN_LINES = [
+    '他彻底空了，连最后一滴都没剩下。',
+    '他张着嘴喘，什么也交不出来——你已经把他榨到了底。',
+    '他软下去的时候，里面空得像被洗过。'
+  ];
+
+//__U512c DRAIN_OVERFLOW_LINES__
+  var DRAIN_OVERFLOW_LINES = [
+    '袋腔装不下的那部分没有流走，沉在小腹里，等着你之后慢慢收。',
+    '双袋先满了，剩下的就留在身体里，热热地贴着。',
+    '装不下的都留在了里面，之后还能再吸。'
+  ];
+
+//__U512e FEMALE_DRAIN_LINES__
+  var FEMALE_DRAIN_LINES = [
+    '她最后那点爱液全落在你身上，热热地顺着往下淌。',
+    '她连最后一点也喷了出来，溅在你皮肤上，一滴没剩。',
+    '你收紧手，她把剩下的全都交了出来，落了你一身。'
+  ];
+
+//__U512f FEMALE_EMPTY_LINES__
+  var FEMALE_EMPTY_LINES = [
+    '她已经空了，连最后一点爱液都没剩下。',
+    '她软在你身上喘，什么也喷不出来了。',
+    '她里面空得像被洗过，只剩下还在发抖的余韵。'
+  ];
+
+//__U512h OTHER_DRAIN_LINES__
+  var OTHER_DRAIN_LINES = [
+    '对方腿一软，靠在你身上，连站都站不稳了。',
+    '最后一点力气也被你抽走，只能任你摆布。',
+    '对方彻底软下去，连抬手的力气都没有了。'
+  ];
+
+//__U512i ALL_DRAIN_LINES__
+  var ALL_DRAIN_LINES = [
+    '场上已经没人还能站直了。你把他们一个个榨到了底。',
+    '一个接一个地空了。你收手的时候，四周只剩喘气声。',
+    '所有人都被你榨干了，连最后一点也没剩下。'
+  ];
+
 //__U513 COLLAPSE_LINES__
   var COLLAPSE_LINES = [
     '你撑不住了。膝盖一松，人往下滑，连话都说不完整。',
@@ -11563,30 +11836,72 @@
   }
 
 //__U516 spendNpcStamina__
-  function spendNpcStamina(n, loc) {
+  function spendNpcStamina(n, loc, who) {
     var enc = V() && V().encounter;
     var st = ensureEncStamina(enc);
     if (!st || !st.active) return;
-    st.npc = Math.max(0, st.npc - n);
-    st.flash = '他射了 · −' + n;
-    if (st.npc <= 0 && !st.drained) {
-      st.drained = true;
-      onNpcDrained(st, loc);
+    var e = who ? stamEntryOf(st, who) : (st.npcs[0] || null);
+    if (!e || e.drained) return;
+    e.npc = Math.max(0, e.npc - n);
+    var verb = e.kind === 'female' ? '她到了' : (e.kind === 'other' ? '到了' : '他射了');
+    st.flash = (st.npcs.length > 1 ? e.name + ' ' : '') + verb + ' · −' + n;
+    if (e.npc <= 0) {
+      e.drained = true;
+      onNpcDrained(e, loc, st);
+      if (st.npcs.every(function (x) { return x.drained; }) && st.npcs.length > 1) {
+        pushEncText(pickSeeded(ALL_DRAIN_LINES, (st.npcs[0] && st.npcs[0].name || '') + '|all'));
+      }
     }
   }
 
 //__U517 onNpcDrained__
-  function onNpcDrained(st, loc) {
+  function onNpcDrained(e, loc, st) {
     try {
-      var profile = st.name ? npcProfile(st.name) : null;
+      /* 兼容旧调用 onNpcDrained(st, loc)：取第一条。 */
+      if (e && Array.isArray(e.npcs)) {
+        st = e;
+        e = st.npcs[0];
+      }
+      if (!e) return;
+      st = st || (V() && V().encounter && V().encounter.cccStam);
+      var group = !!(st && st.npcs && st.npcs.length > 1);
+      var pre = group ? (e.name + '：') : '';
+      var female = e.kind === 'female';
+      var profile = null;
+      if (e.name) {
+        try {
+          profile = female ? npcFemaleProfile(e.name) : (e.kind === 'male' ? npcProfile(e.name) : null);
+        } catch (err) { profile = null; }
+      }
+      if (female) {
+        var fLeft = profile ? Math.max(0, Number(profile.cur) || 0) : 0;
+        var fMoved = fLeft > 0.05 ? drainNectarBody(e.name, fLeft) : 0;
+        if (profile) profile.cur = 0;
+        pushEncText(pre + pickSeeded(fLeft > 0.05 ? FEMALE_DRAIN_LINES : FEMALE_EMPTY_LINES, e.name + '|drain'));
+        log('榨干：' + e.name + ' 剩余爱液 ' + fLeft.toFixed(1) + ' ml ' +
+          (fMoved > 0.05 ? '全部落到体表（可吸收）。' : '（她已经空了）。'));
+        return;
+      }
+      if (e.kind === 'other' || !profile) {
+        pushEncText(pre + pickSeeded(OTHER_DRAIN_LINES, e.name + '|drain'));
+        log('榨干：' + e.name + ' 已经没有体力了。');
+        return;
+      }
       var left = profile ? Math.max(0, Number(profile.cur) || 0) : 0;
       var where = loc || 'vagina';
       if (profile) profile.cur = 0;
+      var moved = { stored: 0, rest: 0 };
       if (left > 0.05 && profile) {
-        storeDirect(where, profile.name, left, profile);
+        moved = storeDrain(where, profile.name, left, profile);
+        if (moved.rest > 0.05) {
+          pushEncText(pre + pickSeeded(DRAIN_OVERFLOW_LINES, e.name + '|overflow'));
+        }
       }
-      pushEncText(pickSeeded(DRAIN_LINES, st.name + '|drain'));
-      log('榨干：' + (st.name || '他') + ' 剩余 ' + left.toFixed(1) + ' ml 被全部卷走。');
+      pushEncText(pre + pickSeeded(left > 0.05 ? DRAIN_LINES : EMPTY_DRAIN_LINES, e.name + '|drain'));
+      log('榨干：' + e.name + ' 剩余 ' + left.toFixed(1) + ' ml 被全部卷走' +
+        (left > 0.05
+          ? '（入袋 ' + moved.stored.toFixed(1) + ' ml，体内 ' + moved.rest.toFixed(1) + ' ml）。'
+          : '（他已经空了）。'));
     } catch (e) {
       console.error('[CCC] onNpcDrained', e);
     }
@@ -11614,6 +11929,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'ccc-arena-wrap';
 
+    var npcs = st.npcs || [];
     var pct = encRatio(st) * 100;
     var danger = st.pc <= 2 || (st.pcMax > 0 && st.pc / st.pcMax < 0.2);
 
@@ -11622,10 +11938,16 @@
     var left = document.createElement('span');
     left.className = 'ccc-arena-you' + (danger ? ' warn' : '');
     left.textContent = '你 ' + Math.ceil(st.pc) + '/' + st.pcMax;
-    var right = document.createElement('span');
-    right.className = 'ccc-arena-him' + (st.npc <= 0 ? ' warn' : '');
-    right.textContent = (st.name || '他') + ' ' + Math.ceil(st.npc) + '/' + st.npcMax;
     head.appendChild(left);
+
+    var right = document.createElement('span');
+    right.className = 'ccc-arena-him';
+    npcs.forEach(function (e) {
+      var tag = document.createElement('span');
+      tag.className = 'ccc-arena-name ' + (e.kind || 'male') + (e.drained ? ' drained' : '');
+      tag.textContent = e.name + ' ' + Math.ceil(e.npc) + '/' + e.npcMax + (e.drained ? '（榨干）' : '');
+      right.appendChild(tag);
+    });
     head.appendChild(right);
     wrap.appendChild(head);
 
@@ -11639,7 +11961,23 @@
 
     var npcSide = document.createElement('div');
     npcSide.className = 'ccc-arena-npc' + (pct < 50 ? ' winning' : '');
-    npcSide.style.width = (100 - pct).toFixed(1) + '%';
+    npcSide.style.width = Math.max(0, 100 - pct).toFixed(1) + '%';
+
+    var totalRatio = 0;
+    npcs.forEach(function (e) {
+      if (!e.drained && e.npcMax > 0) totalRatio += Math.max(0, e.npc) / e.npcMax;
+    });
+    npcs.forEach(function (e) {
+      if (e.drained) return;
+      var ratio = e.npcMax > 0 ? Math.max(0, e.npc) / e.npcMax : 0;
+      if (ratio <= 0 || totalRatio <= 0) return;
+      var seg = document.createElement('div');
+      seg.className = 'ccc-arena-seg ' + (e.kind || 'male');
+      seg.style.width = (ratio / totalRatio * 100).toFixed(2) + '%';
+      seg.textContent = e.name;
+      seg.title = e.name + ' ' + Math.ceil(e.npc) + '/' + e.npcMax;
+      npcSide.appendChild(seg);
+    });
     bar.appendChild(npcSide);
 
     var seam = document.createElement('i');
@@ -11719,9 +12057,10 @@
           var st = ensureEncStamina(this);
           var ended;
           if (!st || !st.active) ended = orig.apply(this, arguments);
-          else if (st.pc <= 0 || st.npc <= 0) ended = true;   // 任一条归零 → 结束
+          else if (st.pc <= 0) ended = true;                    // PC 力竭 → 结束
+          else if (st.npcs.length > 0 && st.npcs.every(function (e) { return e.drained; })) ended = true; // 所有人都被榨干 → 结束
           else if (this.abort) ended = orig.apply(this, arguments);
-          else ended = false;                                  // 都还有余力 → 继续
+          else ended = false;                                  // 还有余力 → 继续
           if (ended) settleAftercare(this);
           return ended;
         } catch (e) {
@@ -12336,6 +12675,11 @@
     npcCost: npcStamCost,
     spendPc: spendPcStamina,
     spendNpc: spendNpcStamina,
+    entries: function (st) {
+      st = st || ensureEncStamina();
+      return (st && st.npcs) || [];
+    },
+    entry: stamEntryOf,
     render: function (root, st) {
       st = st || ensureEncStamina();
       if (!st || !root) return root;
@@ -12925,9 +13269,9 @@
     wipeCauldronContents: wipeCauldronContents,
     wombToCauldron: wombToCauldron
   };
-  S.succ.version = '0.86.0';
-  S.version = '0.86.0';
-  S.cccVersion = '0.86.0';
+  S.succ.version = '0.86.1';
+  S.version = '0.86.1';
+  S.cccVersion = '0.86.1';
   S.succ.loaded = true;
   S.loaded.succ = true;
   core.mount('succ');

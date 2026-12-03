@@ -1,18 +1,14 @@
 {
-  "name": "CCC-Succubus",
-  "version": "0.86.0",
+  "name": "CCC-3C",
+  "version": "0.86.1",
   "styleFileList": [
-    "css/succubus.css"
+    "css/3c.css"
   ],
   "scriptFileList": [
-    "js/succ.js",
-    "js/absorb-icons.js",
-    "js/stomach-icons.js"
+    "js/app.js"
   ],
   "scriptFileList_inject_early": [
-    "js/succ.js",
-    "js/absorb-icons.js",
-    "js/stomach-icons.js"
+    "js/app.js"
   ],
   "tweeFileList": [],
   "imgFileList": [],

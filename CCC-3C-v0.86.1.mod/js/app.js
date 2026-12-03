@@ -10357,8 +10357,8 @@
     vanillaTurnoffs: vanillaTurnoffs,
     vanillaTurnons: vanillaTurnons
   };
-  S.app.version = '0.86.0';
-  S.cccVersion = '0.86.0';
+  S.app.version = '0.86.1';
+  S.cccVersion = '0.86.1';
   S.app.loaded = true;
   S.loaded.app = true;
   core.mount('app');

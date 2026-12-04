@@ -1604,6 +1604,21 @@
     }
 
     /* 0.53.0：肉鼎预约——双袋满 + 长睡，直接长成。 */
+    if (p.type === 'activeSkill') {
+      if (!s.nourishBag.unlocked) {
+        s.pendingUpgrade = null;
+        log('「锁养」预约已失效：滋补袋前置不再满足。');
+        return false;
+      }
+      s.pendingUpgrade = null;
+      s.upgradeDream = { kind: 'activeSkill', id: p.id || 'nourishLock' };
+      s.upgradeKind = 'activeSkill';
+      applyUpgradeDream();
+      s.dreamPending = 'upgrade';
+      return true;
+    }
+
+    /* 0.53.0：肉鼎预约——双袋满 + 长睡，直接长成。 */
     if (p.type === 'cauldron') {
       if (!cauldronReady(s)) {
         s.pendingUpgrade = null;
@@ -1709,6 +1724,11 @@
       if (!isFinite(nv)) nv = 0;
       s.nourish[id] = Math.max(0, Math.min(NOURISH_MAX, Math.floor(nv)));
     });
+    if (!s.activeSkills || typeof s.activeSkills !== 'object') s.activeSkills = {};
+    var al = s.activeSkills.nourishLock;
+    if (!al || typeof al !== 'object') al = s.activeSkills.nourishLock = { unlocked: false, on: false };
+    al.unlocked = !!al.unlocked;
+    al.on = al.unlocked && !!al.on;
     /* 容量/外皮只有一个 stage；左右同步。 */
     s.taste.cap = tasteCapOf(s);
     syncNourishBag(s);
@@ -2618,11 +2638,64 @@
     Face: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200']
   };
 
+//__U212 nourishActiveEffects__
+  function nourishActiveEffects(skill, lv) {
+    lv = Math.max(0, Math.min(5, Number(lv) || 0));
+    if (!lv) return [];
+    var out = [];
+    function addTier(i) {
+      var t = (NOURISH_TIERS[skill] || [])[i];
+      if (t) out.push((i + 1) + ' 级：' + t);
+    }
+    /* 同类数值取最高级的项目：只列当前这一级。 */
+    if (skill === 'Hand' || skill === 'Physical' || skill === 'Charisma' ||
+        skill === 'Intellectual' || skill === 'Studying') {
+      addTier(Math.min(lv, 3) - 1);
+    } else if (skill === 'Dancing') {
+      if (lv === 1) addTier(0);
+      else if (lv === 2) addTier(1);
+      else { addTier(1); addTier(2); }
+    } else if (skill === 'Sexual Knowledge') {
+      if (lv === 1) addTier(0);
+      else if (lv === 2) { addTier(0); addTier(1); }
+      else addTier(2);
+    } else if (skill === 'Cooking') {
+      if (lv === 1) addTier(0);
+      else if (lv === 2) { addTier(0); addTier(1); }
+      else { addTier(1); addTier(2); }
+    } else {
+      /* 部位技能和意志力：1 到 3 级按已有点亮逐条保留。 */
+      for (var i = 0; i < Math.min(lv, 3); i++) addTier(i);
+    }
+    if (isPartSkill(skill) && lv >= 4) {
+      var extra = PART_L45_TEXT[skill] || [];
+      if (lv >= 5 && extra[1]) out.push(extra[1]);
+      else if (extra[0]) out.push(extra[0]);
+    }
+    return out;
+  }
+
+//__U213 nourishNextEffect__
+  function nourishNextEffect(skill, lv) {
+    lv = Math.max(0, Math.min(5, Number(lv) || 0));
+    if (lv >= 5) return '';
+    if (lv < 3) {
+      var t = (NOURISH_TIERS[skill] || [])[lv];
+      return t ? ((lv + 1) + ' 级：' + t) : '';
+    }
+    if (isPartSkill(skill)) {
+      return (PART_L45_TEXT[skill] || [])[lv - 3] || '';
+    }
+    return (lv + 1) + ' 级：' + (NOURISH_SPECIALTY[lv - 3] || '专精称号') +
+      '（只是称号，不再加效果）';
+  }
+
 //__U212 isPartSkill__
   function isPartSkill(skill) { return PART_SKILLS.indexOf(skill) >= 0; }
 
 //__U213 partBuffActive__
   function partBuffActive(part) {
+    if (nourishSuppressed()) return null;
     var s = ensureState();
     var now = gameHours();
     s.partBuffs = (s.partBuffs || []).filter(function (b) { return b.until > now; });
@@ -2631,6 +2704,7 @@
 
 //__U214 applyPartBuff__
   function applyPartBuff(part, trigger, enc, target) {
+    if (nourishSuppressed()) return;
     var b = partBuffActive(part);
     if (!b) return;
     enc = enc || (V() && V().encounter);
@@ -2656,6 +2730,10 @@
 //__U215 nourishPart__
   function nourishPart(part, donor, groupKey) {
     var s = ensureState();
+    if (nourishSuppressed()) {
+      log('「锁养」开启中：所有滋补效果暂时失效。');
+      return false;
+    }
     var lv = nourishLevel(part);
     if (!isPartSkill(part) || lv < 4) return false;
     if (!s.nourishBag || !s.nourishBag.unlocked) {
@@ -2730,24 +2808,71 @@
     return lv < NOURISH_MAX ? NOURISH_COSTS[lv] : null;
   }
 
+//__U218a ACTIVE_LOCK_COST__
+  var ACTIVE_LOCK_COST = 20;
+
+//__U218b activeNourishLock__
+  function activeNourishLock(s) {
+    s = s || ensureState();
+    if (!s.activeSkills || typeof s.activeSkills !== 'object') s.activeSkills = {};
+    if (!s.activeSkills.nourishLock || typeof s.activeSkills.nourishLock !== 'object') {
+      s.activeSkills.nourishLock = { unlocked: false, on: false };
+    }
+    return s.activeSkills.nourishLock;
+  }
+
+//__U218c nourishSuppressed__
+  function nourishSuppressed() {
+    var a = activeNourishLock();
+    return !!(a.unlocked && a.on);
+  }
+
+//__U218d requestActiveSkillUnlock__
+  function requestActiveSkillUnlock() {
+    var s = ensureState();
+    var a = activeNourishLock(s);
+    if (a.unlocked) return false;
+    if (!s.nourishBag.unlocked) return false;
+    if (dreamSlotBusy(s)) return false;
+    if (s.essence < ACTIVE_LOCK_COST) return false;
+    s.essence -= ACTIVE_LOCK_COST;
+    s.pendingUpgrade = { type: 'activeSkill', id: 'nourishLock', cost: ACTIVE_LOCK_COST };
+    log('已花费 ' + ACTIVE_LOCK_COST + ' 精华预约「锁养」：下次长睡进入升级梦。');
+    return true;
+  }
+
+//__U218e toggleNourishLock__
+  function toggleNourishLock() {
+    var s = ensureState();
+    var a = activeNourishLock(s);
+    if (!a.unlocked) return false;
+    a.on = !a.on;
+    log('「锁养」已' + (a.on ? '开启：所有滋补效果暂时失效。' : '关闭：滋补效果恢复。'));
+    return a.on;
+  }
+
 //__U219 nourishStaminaMaxBonus__
   function nourishStaminaMaxBonus() {
+    if (nourishSuppressed()) return 0;
     var lv = nourishLevel('Physical');
     return lv >= 3 ? 3 : lv >= 2 ? 2 : lv >= 1 ? 1 : 0;
   }
 
 //__U220 nourishStamCostReduction__
   function nourishStamCostReduction() {
+    if (nourishSuppressed()) return 0;
     return nourishLevel('Willpower') >= 1 ? 1 : 0;
   }
 
 //__U221 nourishNpcShotMul__
   function nourishNpcShotMul() {
+    if (nourishSuppressed()) return 1;
     return nourishLevel('Charisma') >= 3 ? 1.20 : 1;
   }
 
 //__U222 nourishOvaryRateBonus__
   function nourishOvaryRateBonus() {
+    if (nourishSuppressed()) return 0;
     var lv = nourishLevel('Sexual Knowledge');
     return lv >= 3 ? 0.50 : lv >= 1 ? 0.25 : 0;
   }
@@ -2759,24 +2884,28 @@
 
 //__U223a nourishPartDurationMul__
   function nourishPartDurationMul() {
+    if (nourishSuppressed()) return 1;
     var lv = nourishLevel('Sexual Knowledge');
     return lv >= 3 ? 1.50 : lv >= 2 ? 1.25 : 1;
   }
 
 //__U223b nourishCookingTimeMul__
   function nourishCookingTimeMul() {
+    if (nourishSuppressed()) return 1;
     var lv = nourishLevel('Cooking');
     return lv >= 3 ? 0.50 : lv >= 1 ? 0.75 : 1;
   }
 
 //__U223c nourishPillBonus__
   function nourishPillBonus() {
+    if (nourishSuppressed()) return 0;
     return nourishLevel('Cooking') >= 2 ? 2 : 0;
   }
 
 //__U223d nourishWillpowerPainScale__
   function nourishWillpowerPainScale() {
     try {
+      if (nourishSuppressed()) return 1;
       return nourishLevel('Willpower') >= 2 ? 0.80 : 1;
     } catch (e) {
       return 1;
@@ -2785,6 +2914,7 @@
 
 //__U223e nourishDancingArousal__
   function nourishDancingArousal(target) {
+    if (nourishSuppressed()) return;
     var lv = nourishLevel('Dancing');
     if (lv === 1) donorStatCall(target, 'add_arousal', 100);
     else if (lv >= 3) donorStatCall(target, 'add_arousal', 150);
@@ -2792,6 +2922,7 @@
 
 //__U223f nourishCharismaArousal__
   function nourishCharismaArousal(actor) {
+    if (nourishSuppressed()) return;
     var lv = nourishLevel('Charisma');
     if (lv === 1) donorStatCall(actor, 'add_arousal', 50);
     else if (lv === 2) donorStatCall(actor, 'add_arousal', 100);
@@ -2799,6 +2930,7 @@
 
 //__U223g studyArousalForSkill__
   function studyArousalForSkill(skill) {
+    if (nourishSuppressed()) return false;
     var lv = nourishLevel('Studying');
     if (lv !== 1 && lv !== 2) return false;
     if (!skill) return false;
@@ -2817,6 +2949,7 @@
 
 //__U223h noteHomeworkDone__
   function noteHomeworkDone(course) {
+    if (nourishSuppressed()) return;
     var lv = nourishLevel('Intellectual');
     if (lv === 1) addNeed(NEED.arousal, 100);
     else if (lv === 2) addNeed(NEED.arousal, 200);
@@ -2954,6 +3087,7 @@
 
 //__U236 nourishShotBonus__
   function nourishShotBonus(skill) {
+    if (nourishSuppressed()) return 0;
     if (!skill) return 0;
     if (skill === 'Hand') {
       var h = nourishLevel('Hand');
@@ -3883,6 +4017,13 @@
       s.upgradeStory = '升级梦里，宫腔底部慢慢沉出一个新的小器皿。醒来时，小腹深处多了一点' +
         '沉甸甸的重量——它叫肉鼎。';
       log('升级梦完成：肉鼎已长成（宫腔新器官）。');
+    } else if (d.kind === 'activeSkill') {
+      var a = activeNourishLock(s);
+      a.unlocked = true;
+      a.on = false;
+      s.upgradeStory = '升级梦里，那点被反复喂饱的知觉被一层薄薄的壳包住。醒来时，你能主动把它关上——' +
+        '所有滋补暂时失效，但等级还在。';
+      log('升级梦完成：主动技能「锁养」已解锁（默认关闭）。');
     }
     s.upgradeDream = null;
   }
@@ -3890,6 +4031,12 @@
 //__U272 dreamBodyUpgrade__
   function dreamBodyUpgrade() {
     var s = ensureState();
+    if (s.upgradeKind === 'activeSkill') {
+      return '' +
+        '<p>你梦见那些被喂熟的知觉一层层亮起来，又被一层很薄的壳慢慢包住。</p>' +
+        '<p>壳不重，也不疼。你试着推了推，它没有碎，只是安静地合上。</p>' +
+        '<p class="ccc-ok">升级完成：主动技能「锁养」已解锁，默认关闭。</p>';
+    }
     if (s.upgradeKind === 'cauldron') {
       return '' +
         '<p>你梦见宫腔最深处有个点先热起来。不是满，' +
@@ -8026,7 +8173,8 @@
       secs: [
         { h: '五系', p: [
           '技能分五系：扩张、精华、吸收、感官、技巧战斗。',
-          '点一个格子，会显示它的前置、花费和当前等级；升级花精华。'
+          '点一个格子，会显示它的前置、花费和当前等级；升级花精华。',
+          '第二排还有一列「主动技能」；第一个是「锁养」，解锁后可在主动页开关。'
         ] },
         { h: '预约类', p: [
           '储精袋升级、精华上限、感知，都是「先预约，再长睡结算」。',
@@ -9290,13 +9438,31 @@
       card.appendChild(makeNote('精华上限升级：已预约，等长睡。'));
     } else if (s.pendingUpgrade && s.pendingUpgrade.type === 'cauldron') {
       card.appendChild(makeNote('肉鼎解锁：已预约，等双袋装满后长睡。'));
+    } else if (s.pendingUpgrade && s.pendingUpgrade.type === 'activeSkill') {
+      card.appendChild(makeNote('「锁养」解锁：已预约，等长睡进入升级梦。'));
     }
     if (s.pendingPerception) {
       var pcfg = PERCEPTION_SKILLS[s.pendingPerception.skill];
       card.appendChild(makeNote('感知预约：' + (pcfg ? pcfg.name : s.pendingPerception.skill) +
         '，等长睡 ≥' + nourishDreamMinutes() + ' 分钟。'));
     }
-    card.appendChild(makeNote('当前没有可用的主动技能。以后消耗精华的主动技能会放在这里。'));
+
+    var lock = activeNourishLock(s);
+    if (lock.unlocked) {
+      card.appendChild(makeHeader('锁养'));
+      card.appendChild(makeNote(lock.on
+        ? '已开启：所有滋补效果暂时失效。滋补等级不会清空，关闭后恢复。'
+        : '已关闭：滋补效果正常生效。'));
+      card.appendChild(makeButton(lock.on ? '关闭「锁养」' : '开启「锁养」', function () {
+        toggleNourishLock();
+        refreshPanel();
+      }, 'active:lock'));
+      if (lock.on) {
+        card.appendChild(makeNote('已经挂在身上的部位效果不会消失，但不会再触发；滋补袋也不能再开新效果。'));
+      }
+    } else {
+      card.appendChild(makeNote('当前没有可用的主动技能。以后消耗精华的主动技能会放在这里。'));
+    }
     card.appendChild(makeNote('器官总览只做视觉；精确精华数值在本页和侧栏显示。'));
     root.appendChild(card);
   }
@@ -9343,6 +9509,9 @@
     totalBar.appendChild(fill);
     head.appendChild(totalBar);
     head.appendChild(makeSpan(totalLit + ' / ' + totalMax, 'ccc-total-text'));
+    if (nourishSuppressed()) {
+      head.appendChild(makeNote('「锁养」开启中：所有滋补效果暂时失效，等级不会清空。'));
+    }
     root.appendChild(head);
 
     var activeBuffs = (s.partBuffs || []).filter(function (b) { return b.until > gameHours(); });
@@ -9403,20 +9572,30 @@
           body.appendChild(makeSpan(NOURISH_FLAVOR[skill], 'ccc-nourish-flavor'));
         }
 
-        var chips = document.createElement('div');
-        chips.className = 'ccc-chips';
-        var extraTiers = isPartSkill(skill) ? (PART_L45_TEXT[skill] || NOURISH_SPECIALTY) : NOURISH_SPECIALTY;
-        ((NOURISH_TIERS[skill] || []).concat(extraTiers)).forEach(function (text, idx) {
-          chips.appendChild(makeSpan(new Array(idx + 2).join('★') + ' ' + text,
-            'ccc-chip' + (idx === lv - 1 ? ' cur' : '')));
-        });
-        body.appendChild(chips);
+        var effectBox = document.createElement('div');
+        effectBox.className = 'ccc-nourish-effects';
+        effectBox.appendChild(makeSpan('当前效果', 'ccc-nourish-subhead'));
+        var activeLines = nourishActiveEffects(skill, lv);
+        if (!activeLines.length) {
+          effectBox.appendChild(makeNote('尚未开启。'));
+        } else {
+          activeLines.forEach(function (line) { effectBox.appendChild(makeNote('· ' + line)); });
+        }
+        body.appendChild(effectBox);
+
+        if (!maxed) {
+          var nextBox = document.createElement('div');
+          nextBox.className = 'ccc-nourish-next';
+          nextBox.appendChild(makeSpan('下一级预览', 'ccc-nourish-subhead'));
+          nextBox.appendChild(makeNote('· ' + nourishNextEffect(skill, lv)));
+          body.appendChild(nextBox);
+        }
         row.appendChild(body);
 
         var act = document.createElement('div');
         act.className = 'ccc-nourish-act';
         if (maxed) {
-          act.appendChild(makeSpan('专精', 'ccc-badge'));
+          act.appendChild(makeSpan('MAX', 'ccc-badge'));
         } else if (base < 10) {
           act.appendChild(makeSpan('需要' + skillLabel(baseSkill) + ' 10 级', 'ccc-locked-note'));
         } else {
@@ -9424,9 +9603,6 @@
           act.appendChild(makeButton('滋养', (function (sk) {
             return function () { nourishSkill(sk); refreshPanel(); };
           })(skill)));
-        }
-        if (isPartSkill(skill) && maxed) {
-          act.appendChild(makeSpan('MAX', 'ccc-max'));
         }
         row.appendChild(act);
 
@@ -10282,6 +10458,27 @@
 
     /* 0.53.0：肉鼎系——子宫外观技能全满后才出现 */
     defs.push({
+      id: 'active-lock', sys: 'active', name: '锁养',
+      pre: '滋补袋已长成',
+      req: '20 精华；升级梦',
+      trig: '长睡 ≥' + nourishDreamMinutes(),
+      cost: ACTIVE_LOCK_COST + ' 精华',
+      cur: activeNourishLock(s).unlocked ? 1 : 0,
+      levels: [
+        {
+          text: '解锁「锁养」：主动开启后，所有滋补效果失效；关闭后恢复，等级不会清空。', short: '锁养',
+          can: function () {
+            var a = activeNourishLock(s);
+            return s.nourishBag.unlocked && !a.unlocked && s.essence >= ACTIVE_LOCK_COST &&
+              !dreamSlotBusy(s) && !s.pendingUpgrade && !s.pendingPerception;
+          },
+          act: function () { return requestActiveSkillUnlock(); }
+        }
+      ]
+    });
+
+    /* 0.53.0：肉鼎系——子宫外观技能全满后才出现 */
+    defs.push({
       id: 'cauldron', sys: 'cauldron', name: '肉鼎',
       pre: '储精袋 3 档 + 滋补袋两档（子宫外观全满）',
       req: '双袋装满；精华 ' + CAULDRON_COST, trig: '长睡 ≥' + nourishDreamMinutes(),
@@ -10417,6 +10614,7 @@
     r2.appendChild(skillCell('感知 · 感官', '可重复升级', [skillFindDef(defs, 'sense')], s, onOpen));
     r2.appendChild(skillCell('技巧战斗', '5 个可升级技能', defs.filter(function (d) { return d.sys === 'tech'; }), s, onOpen));
     r2.appendChild(skillCell('肉鼎 · 宫腔', '子宫外观全满后开放', [skillFindDef(defs, 'cauldron')], s, onOpen));
+    r2.appendChild(skillCell('主动技能', '解锁后可在主动页开关', [skillFindDef(defs, 'active-lock')], s, onOpen));
     map.appendChild(r2);
 
     card.appendChild(map);
@@ -10532,6 +10730,8 @@
         card.appendChild(makeNote('精华上限预约：下次长睡 ≥' + nourishDreamMinutes() + ' 分钟结算，条件不足会保留。'));
       } else if (p.type === 'cauldron') {
         card.appendChild(makeNote('肉鼎解锁预约：双袋装满后长睡 ≥' + nourishDreamMinutes() + ' 分钟长成，条件不足会保留。'));
+      } else if (p.type === 'activeSkill') {
+        card.appendChild(makeNote('「锁养」解锁预约：已花费 20 精华，长睡 ≥' + nourishDreamMinutes() + ' 分钟进入升级梦。'));
       }
     }
     if (s.upgradeStory) card.appendChild(makeNote('上次升级：' + s.upgradeStory));
@@ -13412,6 +13612,12 @@
     nourishCharismaArousal: nourishCharismaArousal,
     nourishDreamMinutes: nourishDreamMinutes,
     nourishLevel: nourishLevel,
+    nourishActiveEffects: nourishActiveEffects,
+    nourishNextEffect: nourishNextEffect,
+    activeNourishLock: activeNourishLock,
+    nourishSuppressed: nourishSuppressed,
+    requestActiveSkillUnlock: requestActiveSkillUnlock,
+    toggleNourishLock: toggleNourishLock,
     nourishNpcShotMul: nourishNpcShotMul,
     nourishPartDurationMul: nourishPartDurationMul,
     nourishPillBonus: nourishPillBonus,

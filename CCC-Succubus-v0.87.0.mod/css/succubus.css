@@ -484,6 +484,32 @@
   background: rgba(255, 127, 191, 0.14);
 }
 
+/* 当前效果 / 下一级预览 */
+.ccc-nourish-effects,
+.ccc-nourish-next {
+  margin-top: 0.35em;
+}
+
+.ccc-nourish-next {
+  padding-top: 0.3em;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ccc-nourish-subhead {
+  display: block;
+  margin-bottom: 0.12em;
+  font-size: 0.72em;
+  letter-spacing: 0.06em;
+  color: rgba(255, 164, 206, 0.82);
+}
+
+.ccc-nourish-effects .ccc-note,
+.ccc-nourish-next .ccc-note {
+  margin: 0.08em 0;
+  font-size: 0.8em;
+  line-height: 1.45;
+}
+
 /* 操作列 */
 .ccc-nourish-act {
   display: flex;
@@ -909,7 +935,7 @@
 
 .ccc-skrow { position: relative; display: grid; gap: 12px; padding-top: 22px; align-items: start; }
 .ccc-skrow-a { grid-template-columns: 2fr 1fr 1fr; }
-.ccc-skrow-b { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ccc-skrow-b { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ccc-skrow::before {
   content: ''; position: absolute; left: 8%; right: 8%; top: 0; height: 1px;
   background: rgba(226, 122, 159, 0.35);
@@ -995,6 +1021,7 @@
 .ccc-skc-ess { --c: #e0b35a; }
 .ccc-skc-abs { --c: #e27a9f; }
 .ccc-skc-sense { --c: #b49cff; }
+.ccc-skc-active { --c: #ff9f6e; }
 .ccc-skc-tech { --c: #ff9f6e; }
 .ccc-skc-cauldron { --c: #ffb86b; }
 

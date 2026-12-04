@@ -107,7 +107,7 @@
       log(broIsFull(s0) ? '兄弟榜已满，等清榜后再提名。' : '本周已经提名过了，下周再来。');
       return;
     }
-    var body = Dialog.setup('提名 · ' + name, 'ccc-panel');
+    var body = Dialog.setup('提名 · ' + displayPersonName(name), 'ccc-panel');
     if (!body) return;
     body.innerHTML = '';
     var root = document.createElement('div');
@@ -131,11 +131,12 @@
   function renderBrotherNominationPage(root, name, s) {
     var p = npcFemaleProfile(name);
     var per = setup.people.expand(name);
+    var displayName = displayPersonName(name);
     var sel = [];
 
     var head = document.createElement('div');
     head.className = 'ccc-card';
-    head.appendChild(makeHeader('提名 · ' + name));
+    head.appendChild(makeHeader('提名 · ' + displayName));
     head.appendChild(makeNote('魅魔手记 → 提名。选好球区和加分项，确认后送她上兄弟榜。'));
     head.appendChild(makeNote('提名身份：' + (s.anonAll ? '匿名姐妹' : '你的名字（署名）') + '。可在 3C 顶栏切换。'));
     head.appendChild(makeButton('‹ 返回手记', function () { Dialog.close(); openPanel(S._panelTab); }, 'btn:bnom:back'));
@@ -143,7 +144,7 @@
 
     var card = document.createElement('div');
     card.className = 'ccc-card';
-    card.appendChild(makeHeader(name));
+    card.appendChild(makeHeader(displayName));
     card.appendChild(makeNote((per.age || '?') + ' 岁 · 身高 ' + Math.round(per.height || 0) +
       ' · 肌肉 ' + Math.round(per.muscle || 0) + ' · 胸 ' + Math.round(per['breast size'] || 0) +
       ' · 臀 ' + Math.round(per['ass size'] || 0)));
@@ -283,7 +284,7 @@
         reasons: sel.map(function (x) { return x.label; }),
         anonymous: !!s.anonAll
       });
-      log('已提名 ' + name + ' · ' + total + ' 分（兄弟榜）。');
+      log('已提名 ' + displayName + ' · ' + total + ' 分（兄弟榜）。');
       Dialog.close();
     }, 'btn:bnom:confirm'));
     actions.appendChild(makeButton('取消', function () { Dialog.close(); }, 'btn:bnom:cancel'));
@@ -301,7 +302,7 @@
     boardEnsure(s0);
     if (boardIsFull(s0)) { log('榜单已满（' + BOARD_CAP + ' 人），等清榜后再提名。'); return; }
     if (!canNominate()) { log('本周已经提名过了，下周再来。'); return; }
-    var body = Dialog.setup('提名 · ' + name, 'ccc-panel');
+    var body = Dialog.setup('提名 · ' + displayPersonName(name), 'ccc-panel');
     if (!body) return;
     body.innerHTML = '';
     var root = document.createElement('div');
@@ -322,11 +323,12 @@
   function renderNominationPage(root, name, s) {
     var p = npcProfile(name);
     var per = setup.people.expand(name);
+    var displayName = displayPersonName(name);
     var sel = [];
 
     var head = document.createElement('div');
     head.className = 'ccc-card';
-    head.appendChild(makeHeader('提名 · ' + name));
+    head.appendChild(makeHeader('提名 · ' + displayName));
     head.appendChild(makeNote('魅魔手记 → 提名。选好球区和加分项，确认后送他上姐妹榜。'));
     head.appendChild(makeNote('提名身份：' + (s.anonAll ? '匿名姐妹' : '你的名字（署名）') + '。可在 3C 顶栏切换。'));
     head.appendChild(makeButton('‹ 返回手记', function () { Dialog.close(); openPanel(S._panelTab); }, 'btn:nom:back'));
@@ -338,11 +340,11 @@
     top.className = 'ccc-nom-top';
     var av = document.createElement('div');
     av.className = 'ccc-nom-avatar';
-    av.textContent = (name || '?').charAt(0).toUpperCase();
+    av.textContent = ccc20Initial(displayName);
     top.appendChild(av);
     var info = document.createElement('div');
     info.className = 'ccc-nom-info';
-    info.appendChild(makeSpan(name, 'ccc-nom-name'));
+    info.appendChild(makeSpan(displayName, 'ccc-nom-name'));
     info.appendChild(makeNote((per.age || '?') + ' 岁 · 身高 ' + Math.round(per.height || 0) + ' · 肌肉 ' + Math.round(per['muscle'] || 0)));
     var stats = document.createElement('div');
     stats.className = 'ccc-nom-stats';
@@ -388,7 +390,7 @@
         reasons: sel.map(function (x) { return x.label; }),
         anonymous: !!s.anonAll
       });
-      log('已提名 ' + name + ' · ' + total + ' 分。');
+      log('已提名 ' + displayName + ' · ' + total + ' 分。');
       Dialog.close();
       openPanel(S._panelTab);
     }, 'btn:nom:confirm'));
@@ -9590,6 +9592,7 @@
     var name = S._broDetail;
     var e = (s.bro.entries || []).filter(function (x) { return x.name === name; })[0];
     if (!e) { S._broDetail = null; renderBrotherBoardPage(root, s); return; }
+    var displayName = boardName(e);
     root.innerHTML = '';
 
     var rec = (s.broSeen || {})[name] || {};
@@ -9602,8 +9605,8 @@
     var h = '<div class="detail-nav"><div class="back" data-ccc-key="btn:bro:back">' + ccc20Icon('back', 19) + '</div>' +
       '<div class="crumb">兄弟榜 / ' + rankText + (tier ? ' · ' + tier.full : '') + '</div>' +
       '<button class="iconbtn" type="button" title="分享" data-share="1">' + ccc20Icon('share', 17) + '</button></div>' +
-      '<div class="profile">' + ccc20Avatar(name, 68) +
-      '<div class="pt"><b>' + ccc20Esc(name) + '</b><div class="meta">' +
+      '<div class="profile">' + ccc20Avatar(displayName, 68) +
+      '<div class="pt"><b>' + ccc20Esc(displayName) + '</b><div class="meta">' +
       '<span class="rankpill">◆ ' + rankText + '</span>' +
       (e.badge ? '<span class="chip gold">' + boardChampLabel(true) + '</span>' : '') +
       (e.doubt ? '<span class="chip">存疑</span>' : '') +
@@ -9654,7 +9657,7 @@
     var back = root.querySelector('[data-ccc-key="btn:bro:back"]');
     if (back) back.onclick = function () { S._broDetail = null; renderBrotherBoardPage(root, s); };
     var share = root.querySelector('[data-share]');
-    if (share) share.onclick = function () { try { log('分享：' + name + ' 的榜单页面（示意）。'); } catch (e) { } };
+    if (share) share.onclick = function () { try { log('分享：' + displayName + ' 的榜单页面（示意）。'); } catch (e) { } };
 
     Array.prototype.forEach.call(root.querySelectorAll('[data-heart]'), function (btn) {
       btn.onclick = function () {
@@ -9798,6 +9801,7 @@
     var name = S._boardDetail;
     var e = (s.board.entries || []).filter(function (x) { return x.name === name; })[0];
     if (!e) { S._boardDetail = null; renderBoardPage(root, s); return; }
+    var displayName = boardName(e);
     root.innerHTML = '';
 
     var rec = s.boardSeen[name] || {};
@@ -9811,8 +9815,8 @@
     var h = '<div class="detail-nav"><div class="back" data-ccc-key="btn:board:back">' + ccc20Icon('back', 19) + '</div>' +
       '<div class="crumb">姐妹榜 / ' + rankText + (tier ? ' · ' + tier.full : '') + '</div>' +
       '<button class="iconbtn" type="button" title="分享" data-share="1">' + ccc20Icon('share', 17) + '</button></div>' +
-      '<div class="profile">' + ccc20Avatar(name, 68) +
-      '<div class="pt"><b>' + ccc20Esc(name) + '</b><div class="meta">' +
+      '<div class="profile">' + ccc20Avatar(displayName, 68) +
+      '<div class="pt"><b>' + ccc20Esc(displayName) + '</b><div class="meta">' +
       '<span class="rankpill">◆ ' + rankText + '</span>' +
       (e.badge ? '<span class="chip gold">' + boardChampLabel(false) + '</span>' : '') +
       (e.doubt ? '<span class="chip">存疑</span>' : '') +
@@ -9864,7 +9868,7 @@
     var back = root.querySelector('[data-ccc-key="btn:board:back"]');
     if (back) back.onclick = function () { S._boardDetail = null; renderBoardPage(root, s); };
     var share = root.querySelector('[data-share]');
-    if (share) share.onclick = function () { try { log('分享：' + name + ' 的榜单页面（示意）。'); } catch (e) { } };
+    if (share) share.onclick = function () { try { log('分享：' + displayName + ' 的榜单页面（示意）。'); } catch (e) { } };
 
     Array.prototype.forEach.call(root.querySelectorAll('[data-heart]'), function (btn) {
       btn.onclick = function () {
@@ -10554,7 +10558,7 @@
     vanillaTurnoffs: vanillaTurnoffs,
     vanillaTurnons: vanillaTurnons
   };
-  S.app.version = '0.87.0';
+  S.app.version = '0.87.1';
   S.app.loaded = true;
   S.loaded.app = true;
   core.mount('app');

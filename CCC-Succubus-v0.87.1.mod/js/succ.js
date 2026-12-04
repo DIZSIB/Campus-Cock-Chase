@@ -13827,8 +13827,8 @@
     wipeCauldronContents: wipeCauldronContents,
     wombToCauldron: wombToCauldron
   };
-  S.succ.version = '0.87.0';
-  S.version = '0.87.0';
+  S.succ.version = '0.87.1';
+  S.version = '0.87.1';
   S.succ.loaded = true;
   S.loaded.succ = true;
   core.mount('succ');

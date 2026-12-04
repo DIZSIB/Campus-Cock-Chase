@@ -181,7 +181,6 @@ textarea.ccc-find-input { min-height: 4.5em; resize: vertical; }
 .ccc-find-likegrid.extra .ccc-find-like { border-style: dashed; color: #c9c2c8; }
 .ccc-find-likegrid.extra .ccc-find-like.on { border-style: solid; color: #f5c56b; }
 .ccc-find-actions { display: flex; gap: 0.5em; justify-content: center; margin-top: 0.5em; }
-.ccc-find-actions .ccc-btn:disabled { opacity: .45; cursor: not-allowed; }
 .ccc-find-back { margin-bottom: 0.5em; }
 .ccc-find-post .tt { font-size: 1em; color: #ffd6ea; margin: 0.1em 0 0.35em; font-weight: 700; }
 .ccc-find-post .body { white-space: pre-wrap; font-size: 0.82em; color: #c8b2c0; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); border-radius: 6px; padding: 0.55em; margin-bottom: 0.5em; line-height: 1.7; }

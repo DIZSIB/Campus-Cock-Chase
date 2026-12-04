@@ -10558,7 +10558,7 @@
     vanillaTurnoffs: vanillaTurnoffs,
     vanillaTurnons: vanillaTurnons
   };
-  S.app.version = '0.87.1';
+  S.app.version = '0.87.2';
   S.app.loaded = true;
   S.loaded.app = true;
   core.mount('app');

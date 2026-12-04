@@ -3637,10 +3637,12 @@
       var dEnc = V() && V().encounter;
       var dSt = dEnc ? ensureEncStamina(dEnc) : null;
       var dEntry = (dSt && fName) ? stamEntryOf(dSt, fName) : null;
+      var npcStamSettled = false;
 
       /* 没有液体档案的参与者（非男非女）：只结算体力 + 通用干射。 */
       if (fName && target && target.is_pc && dEntry && dEntry.kind === 'other') {
         spendNpcStamina(npcStamCost(), null, fName);
+        npcStamSettled = true;
         if (!dEntry.drained) {
           pushEncText(dryLine(fName, 'other'));
           log('干射：' + fName + ' 已经没有体力了。');
@@ -3654,6 +3656,7 @@
         try { femShot = nectarBodyAdd(fName); } catch (eF) { femShot = 0; }
         if (dEntry && !dEntry.drained) {
           spendNpcStamina(npcStamCost('vagina'), 'vagina', fName);
+          npcStamSettled = true;
           if (femShot <= 0 && !dEntry.drained) {
             pushEncText(dryLine(fName, 'female'));
             log('干射：' + fName + ' 已经没有爱液，体力照扣。');
@@ -3699,7 +3702,7 @@
           }
           var est = ensureEncStamina(enc);
           if (shot > 0) {
-            if (nourishLevel('Dancing') >= 2 && enc && !enc._cccDanceStam) {
+            if (nourishLevel('Dancing') >= 2 && !nourishSuppressed() && enc && !enc._cccDanceStam) {
               spendNpcStamina(1, landed, donorName);
               enc._cccDanceStam = true;
             }
@@ -3792,6 +3795,7 @@
            * 干射（profile.cur 见底）和空射也要扣，否则「再来一炮」永远结束不了。 */
           if (dEntry && !dEntry.drained) {
             spendNpcStamina(npcStamCost(shotPart || landed), landed, donorName);
+            npcStamSettled = true;
             if (shot <= 0 && !dEntry.drained) {
               pushEncText(dryLine(donorName, 'male'));
               log('干射：' + donorName + ' 已经没有精液，体力照扣。');
@@ -3800,6 +3804,27 @@
         }
         // profile 为 null（无阴茎 / 非男性档案）时不写 deposit：
         // 没有真实 ml 来源，硬记 4 ml 只会制造永远吸不掉的脏数据。
+      }
+
+      /* 0.87.2：对方高潮不一定射在 PC 身上。
+       * 被 PC 插入、拳交、穿戴式、射在地上/自己身上时 landed 为空，
+       * 仍然要按“这次高潮”扣对方体力；液体和滋养效果仍只在落到 PC 身上时结算。 */
+      if (!npcStamSettled && dEntry && !dEntry.drained && fName) {
+        var fallbackPart = landed || (dEntry.kind === 'female' ? 'vagina' : null);
+        if (nourishLevel('Dancing') >= 2 && !nourishSuppressed() &&
+            dEntry.kind === 'male' && dEnc && !dEnc._cccDanceStam) {
+          spendNpcStamina(1, fallbackPart, fName);
+          dEnc._cccDanceStam = true;
+        }
+        var fallbackProfile = null;
+        try { fallbackProfile = npcProfile(fName); } catch (eP) { fallbackProfile = null; }
+        spendNpcStamina(npcStamCost(fallbackPart), fallbackPart, fName);
+        npcStamSettled = true;
+        if (!dEntry.drained && fallbackProfile && Number(fallbackProfile.cur) <= 0.05) {
+          var fallbackKind = dEntry.kind === 'female' ? 'female' : (dEntry.kind === 'other' ? 'other' : 'male');
+          pushEncText(dryLine(fName, fallbackKind));
+          log('干射：' + fName + ' 已经没有' + (fallbackKind === 'female' ? '爱液' : '精液') + '，体力照扣。');
+        }
       }
 
       /* 0.83.3：每场遭遇最多 +2 精华；满 cap 后长睡触发第一餐。 */
@@ -11917,6 +11942,7 @@
 //__U502 npcStamCost__
   function npcStamCost(part) {
     var cost = ENC_STAM_NPC;
+    if (nourishSuppressed()) return cost;
     if (part == null) {
       // 旧调用/测试：保持肛门 III 全局 +1 的旧口径。
       return cost + (nourishLevel('Anal') >= 3 ? 1 : 0);
@@ -13827,8 +13853,8 @@
     wipeCauldronContents: wipeCauldronContents,
     wombToCauldron: wombToCauldron
   };
-  S.succ.version = '0.87.1';
-  S.version = '0.87.1';
+  S.succ.version = '0.87.2';
+  S.version = '0.87.2';
   S.succ.loaded = true;
   S.loaded.succ = true;
   core.mount('succ');

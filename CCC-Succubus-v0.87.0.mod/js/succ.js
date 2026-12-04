@@ -413,6 +413,11 @@
 //__U32 ALCHEMY_HOURS_TAG__
   var ALCHEMY_HOURS_TAG = 8;
 
+//__U32a alchemyHours__
+  function alchemyHours() {
+    return Math.max(1, Math.round(ALCHEMY_HOURS_TAG * nourishCookingTimeMul()));
+  }
+
 //__U33 FAKE_HOURS_MIN__
   var FAKE_HOURS_MIN = 1, FAKE_HOURS_MAX = 8;
 
@@ -782,7 +787,9 @@
 
 //__U68 refineHoursFor__
   function refineHoursFor(tagCount) {
-    return Math.max(0, Math.round((Number(tagCount) || 0) * REFINE_HOURS_PER_TAG));
+    var n = Math.max(0, Number(tagCount) || 0);
+    if (!n) return 0;
+    return Math.max(1, Math.round(n * REFINE_HOURS_PER_TAG * nourishCookingTimeMul()));
   }
 
 //__U69 refineStatusOf__
@@ -994,12 +1001,13 @@
     s.essence -= CRAFT_ESSENCE_COST;
     var bps = (s.blueprints || []).filter(function (b) { return alchemyStatus(s, b).craftable; });
     var now = gameHours();
+    var hours = alchemyHours();
     if (bps.length) {
       var bp = bps[0];
       var src = pillSourceFor(s, bp);
       var use = bp.use || pillUse(bp.cat);
       s.cauldron.job = {
-        kind: 'alchemy', fake: false, startedHour: now, endHour: now + ALCHEMY_HOURS_TAG,
+        kind: 'alchemy', fake: false, startedHour: now, endHour: now + hours,
         bp: { cat: bp.cat, name: bp.name, use: use, donor: src ? src.donor : '未知' },
         cost: {
           kind: 'alchemy', own: PILL_OWN_ML, source: PILL_SOURCE_ML,
@@ -1007,10 +1015,10 @@
         }
       };
       s.cauldron.refine = {
-        mode: 'alchemy', startedHour: now, endHour: now + ALCHEMY_HOURS_TAG,
-        hours: ALCHEMY_HOURS_TAG, tags: [], pair: 0
+        mode: 'alchemy', startedHour: now, endHour: now + hours,
+        hours: hours, tags: [], pair: 0
       };
-      log('炼丹开始：' + tagCatLabel(bp.cat) + '「' + bp.name + '」，需 ' + ALCHEMY_HOURS_TAG + ' 小时。');
+      log('炼丹开始：' + tagCatLabel(bp.cat) + '「' + bp.name + '」，需 ' + hours + ' 小时。');
     } else {
       var h = fakeHours();
       s.cauldron.job = { kind: 'alchemy', fake: true, startedHour: now, endHour: now + h };
@@ -1062,7 +1070,7 @@
       log(pickLine(REFINE_TAKE_LINES));
     } else if (r.bp) {
       var use = r.bp.use || pillUse(r.bp.cat);
-      var n = 1 + Math.floor(Math.random() * 4);
+      var n = 1 + Math.floor(Math.random() * 4) + nourishPillBonus();
       var made = 0;
       for (var i = 0; i < n; i++) {
         if (addPill(s, r.bp.cat, r.bp.name, r.bp.donor || '肉鼎', 'alchemy', use)) made++;
@@ -1828,6 +1836,22 @@
     p[fn](value);
   }
 
+//__U148a donorStatCall__
+  function donorStatCall(donor, fn, value) {
+    try {
+      if (donor && typeof donor[fn] === 'function') { donor[fn](value); return; }
+    } catch (e) { }
+    try {
+      var name = donor && (donor.person || donor.name) || (typeof donor === 'string' ? donor : '');
+      var v = V() || {};
+      for (var i = 1; i <= 8; i++) {
+        var p = v['partner' + i];
+        if (p && (p.person || p.name) === name && typeof p[fn] === 'function') { p[fn](value); return; }
+      }
+      npcStatCall(fn, value);
+    } catch (e2) { }
+  }
+
 //__U149 fireLoadout__
   function fireLoadout(mode) {
     loadoutNames().forEach(function (name) {
@@ -2560,22 +2584,22 @@
 //__U209 NOURISH_TIERS__
   var NOURISH_TIERS = {
     Hand: ['手交时射精量 +1 ml', '手交时射精量 +2 ml', '手交时射精量 +3 ml'],
-    Oral: ['口交时射精量 +1 ml', '品鉴 +20 满足 / +10 性欲', '品鉴额外记 1 次图鉴'],
-    Vaginal: ['插入 / 外阴蹭屌时射精量 +1 ml', '高潮满足 +100', '每场首次高潮后回 1 体力'],
-    Anal: ['肛交 / 蹭肛时射精量 +1 ml', '肛门疼痛 −50', '肛门射精时他多扣 1 体力'],
+    Oral: ['口交时射精量 +1 ml', '品鉴后满足 +500、兴奋 +100', '一次品鉴算两次'],
+    Vaginal: ['插入 / 外阴蹭屌时射精量 +1 ml', '阴道高潮满足 +200', '每场首次高潮后回 1 体力'],
+    Anal: ['肛交 / 蹭肛时射精量 +1 ml', '肛门疼痛 −50%', '肛门射精时他多扣 1 体力'],
     Foot: ['足交射精量 +1 ml', '足交时你少扣 1 体力', '足交时他多扣 1 体力'],
-    Breasts: ['乳交射精量 +1 ml', '乳交时满足 +100', '乳交时他多扣 1 体力'],
+    Breasts: ['乳交射精量 +1 ml', '乳交高潮满足 +200、兴奋 +100', '乳交时他多扣 1 体力'],
     Thigh: ['腿交射精量 +1 ml', '腿交时你少扣 1 体力', '腿交时他多扣 1 体力'],
-    Butt: ['臀交射精量 +1 ml', '臀交时疼痛 −50', '臀交时他多扣 1 体力'],
-    Face: ['颜射时满足 +20 / 情欲 +10', '颜射后本场首次高潮消耗 −1', '颜射时他情欲 +10；本场首次高潮满足 +100'],
+    Butt: ['臀交射精量 +1 ml', '臀部疼痛 −50%', '臀交时他多扣 1 体力'],
+    Face: ['被颜射后满足 +200、兴奋 +100', '颜射后本场首次高潮消耗 −1', '颜射你时他兴奋 +500；他本场首次颜射你再满足 +500'],
     Physical: ['体力上限 +1', '体力上限 +2', '体力上限 +3'],
-    Charisma: ['射精量 +5%', '射精量 +10%', '射精量 +15%'],
-    Dancing: ['本场第一次男射时他性欲 +10', '本场第一次男射时他多扣 1 体力', '本场第一次你高潮时满足 +100'],
-      Intellectual: ['图鉴计数 +1', '手记显示累计统计', '所有梦 120 → 100 分钟'],
-    Studying: ['吸收解锁 −1 精华', '吸收解锁 −2 精华', '吸收解锁 −3 精华'],
-    Willpower: ['高潮消耗 −1', '每场首次力竭保留 1 体力', '力竭惩罚减半'],
-    'Sexual Knowledge': ['卵巢转化 +5%', '卵巢转化 +10%', '10% 暴击 ×2'],
-    Cooking: ['溢出 10% 转精华', '品鉴满足 +10 / 性欲 +5', '溢出 20% 转精华']
+    Charisma: ['对方对你做行动时他兴奋 +50', '对方对你做行动时他兴奋 +100', '对方射精量 +20%'],
+    Dancing: ['你对他做任何行为时他兴奋 +100', '他多扣 1 体力', '你对他做任何行为时他兴奋 +150'],
+    Intellectual: ['每次写作业兴奋 +100', '每次写作业兴奋 +200', '写作业只花 1 分钟，并直接完成'],
+    Studying: ['每天每个技能第一次获得经验时兴奋 +50', '每天每个技能第一次获得经验时兴奋 +100', '技能经验 +100%'],
+    Willpower: ['高潮消耗 −1', '收到的疼痛 −20%', '每场遭遇第一次体力见底不结束，回复 6 体力'],
+    'Sexual Knowledge': ['卵巢转化 +25%', '滋养生效时间 +25%', '卵巢转化 +50%，滋养生效时间 +50%'],
+    Cooking: ['炼丹 / 炼化时间 −25%', '炼丹收获 +2 颗', '炼丹 / 炼化时间 −50%']
   };
 
 //__U210 PART_SKILLS__
@@ -2583,15 +2607,15 @@
 
 //__U211 PART_L45_TEXT__
   var PART_L45_TEXT = {
-    Hand: ['L4 手部 act 首次男射：满足 +20', 'L5 满足 +40；他情欲 +10'],
-    Oral: ['L4 口交/品鉴：满足 +20', 'L5 满足 +40；品鉴情欲 +10'],
-    Vaginal: ['L4 阴道首次高潮：满足 +30', 'L5 满足 +60；他情欲 +10'],
-    Anal: ['L4 肛门首次：疼痛 −30', 'L5 疼痛 −60；情欲 +10'],
-    Foot: ['L4 足交首次男射：他情欲 +10', 'L5 他情欲 +20；满足 +30'],
-    Breasts: ['L4 乳交首次男射：他情欲 +10', 'L5 他情欲 +20；满足 +30'],
-    Thigh: ['L4 腿交首次高潮：满足 +20', 'L5 满足 +40；他情欲 +10'],
-    Butt: ['L4 臀交首次男射：他情欲 +10', 'L5 他情欲 +20；疼痛 −30'],
-    Face: ['L4 艳色：开场情欲 +10', 'L5 绝色：开场情欲 +20；首次高潮满足 +100']
+    Hand: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Oral: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Vaginal: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Anal: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Foot: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Breasts: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Thigh: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Butt: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200'],
+    Face: ['4 级：使用该部位行动时，对方兴奋 +200', '5 级：在 4 级基础上，对方再满足 +200']
   };
 
 //__U212 isPartSkill__
@@ -2606,7 +2630,7 @@
   }
 
 //__U214 applyPartBuff__
-  function applyPartBuff(part, trigger, enc) {
+  function applyPartBuff(part, trigger, enc, target) {
     var b = partBuffActive(part);
     if (!b) return;
     enc = enc || (V() && V().encounter);
@@ -2617,20 +2641,16 @@
       enc._cccPartFx[key] = true;
     }
     var lv = b.level >= 5 ? 5 : 4;
-    var sat = 0, pain = 0, arousal = 0;
-    if (part === 'Hand') { sat = lv >= 5 ? 40 : 20; if (lv >= 5) arousal = 10; }
-    else if (part === 'Oral') { sat = lv >= 5 ? 40 : 20; if (lv >= 5) arousal = 10; }
-    else if (part === 'Vaginal') { sat = lv >= 5 ? 60 : 30; if (lv >= 5) arousal = 10; }
-    else if (part === 'Anal') { pain = lv >= 5 ? 60 : 30; if (lv >= 5) arousal = 10; }
-    else if (part === 'Foot') { arousal = lv >= 5 ? 20 : 10; if (lv >= 5) sat = 30; }
-    else if (part === 'Breasts') { arousal = lv >= 5 ? 20 : 10; if (lv >= 5) sat = 30; }
-    else if (part === 'Thigh') { sat = lv >= 5 ? 40 : 20; if (lv >= 5) arousal = 10; }
-    else if (part === 'Butt') { arousal = lv >= 5 ? 20 : 10; if (lv >= 5) pain = 30; }
-    else if (part === 'Face') { arousal = lv >= 5 ? 20 : 10; }
-    if (sat) addNeed(NEED.satisfaction, sat);
-    if (pain) subNeed(NEED.pain, pain);
-    if (arousal) addNeed(NEED.arousal, arousal);
-    log('滋养「' + skillLabel(part) + '」：' + b.name + ' 生效。');
+    var victim = target && !target.is_pc ? target : encounterPartner();
+    if (victim && typeof victim.add_arousal === 'function') {
+      victim.add_arousal(200);
+      if (lv >= 5 && typeof victim.add_satisfaction === 'function') victim.add_satisfaction(200);
+    } else {
+      npcStatCall('add_arousal', 200);
+      if (lv >= 5) npcStatCall('add_satisfaction', 200);
+    }
+    log('滋养「' + skillLabel(part) + '」：' + b.name + ' 生效。对方兴奋 +200' +
+      (lv >= 5 ? '、满足 +200' : '') + '。');
   }
 
 //__U215 nourishPart__
@@ -2657,7 +2677,7 @@
     var nowH = gameHours();
     var buff = {
       part: part, level: lv, name: part === 'Face' ? (lv >= 5 ? '绝色' : '艳色') : skillLabel(part) + '滋养',
-      until: nowH + (lv >= 5 ? 24 : 12)
+      until: nowH + (lv >= 5 ? 24 : 12) * nourishPartDurationMul()
     };
     /* 先清过期，再判断同部位旧 buff，最后才判槽位（旧实现会因过期 buff 多塞一条） */
     s.partBuffs = (s.partBuffs || []).filter(function (b) { return b.until > nowH; });
@@ -2680,6 +2700,21 @@
   function nourishLevel(skill) {
     var s = ensureState();
     return s.nourish[skill] || 0;
+  }
+
+//__U216a painScaleForParts__
+  /* 肛门 / 臀部滋养 2 级：对这两个部位造成的疼痛减半。
+   * 动作里带 anus / butt 时，只削减这次动作新增的疼痛，不碰别的来源。 */
+  function painScaleForParts(parts) {
+    var scale = 1;
+    if (!Array.isArray(parts)) return scale;
+    if ((parts.indexOf('anus') >= 0 || parts.indexOf('anal') >= 0) && nourishLevel('Anal') >= 2) {
+      scale *= 0.5;
+    }
+    if (parts.indexOf('butt') >= 0 && nourishLevel('Butt') >= 2) {
+      scale *= 0.5;
+    }
+    return scale;
   }
 
 //__U217 nourishStars__
@@ -2708,19 +2743,87 @@
 
 //__U221 nourishNpcShotMul__
   function nourishNpcShotMul() {
-    var lv = nourishLevel('Charisma');
-    return lv >= 3 ? 1.15 : lv >= 2 ? 1.10 : lv >= 1 ? 1.05 : 1;
+    return nourishLevel('Charisma') >= 3 ? 1.20 : 1;
   }
 
 //__U222 nourishOvaryRateBonus__
   function nourishOvaryRateBonus() {
     var lv = nourishLevel('Sexual Knowledge');
-    return lv >= 2 ? 0.10 : lv >= 1 ? 0.05 : 0;
+    return lv >= 3 ? 0.50 : lv >= 1 ? 0.25 : 0;
   }
 
 //__U223 nourishOvaryCrit__
   function nourishOvaryCrit() {
-    return nourishLevel('Sexual Knowledge') >= 3;
+    return false;
+  }
+
+//__U223a nourishPartDurationMul__
+  function nourishPartDurationMul() {
+    var lv = nourishLevel('Sexual Knowledge');
+    return lv >= 3 ? 1.50 : lv >= 2 ? 1.25 : 1;
+  }
+
+//__U223b nourishCookingTimeMul__
+  function nourishCookingTimeMul() {
+    var lv = nourishLevel('Cooking');
+    return lv >= 3 ? 0.50 : lv >= 1 ? 0.75 : 1;
+  }
+
+//__U223c nourishPillBonus__
+  function nourishPillBonus() {
+    return nourishLevel('Cooking') >= 2 ? 2 : 0;
+  }
+
+//__U223d nourishWillpowerPainScale__
+  function nourishWillpowerPainScale() {
+    try {
+      return nourishLevel('Willpower') >= 2 ? 0.80 : 1;
+    } catch (e) {
+      return 1;
+    }
+  }
+
+//__U223e nourishDancingArousal__
+  function nourishDancingArousal(target) {
+    var lv = nourishLevel('Dancing');
+    if (lv === 1) donorStatCall(target, 'add_arousal', 100);
+    else if (lv >= 3) donorStatCall(target, 'add_arousal', 150);
+  }
+
+//__U223f nourishCharismaArousal__
+  function nourishCharismaArousal(actor) {
+    var lv = nourishLevel('Charisma');
+    if (lv === 1) donorStatCall(actor, 'add_arousal', 50);
+    else if (lv === 2) donorStatCall(actor, 'add_arousal', 100);
+  }
+
+//__U223g studyArousalForSkill__
+  function studyArousalForSkill(skill) {
+    var lv = nourishLevel('Studying');
+    if (lv !== 1 && lv !== 2) return false;
+    if (!skill) return false;
+    var s = ensureState();
+    var day = Number(V().gameday) || 0;
+    if (Number(s.studyArousalDay) !== day) {
+      s.studyArousalDay = day;
+      s.studyArousalSkills = {};
+    }
+    if (!s.studyArousalSkills) s.studyArousalSkills = {};
+    if (s.studyArousalSkills[skill]) return false;
+    s.studyArousalSkills[skill] = true;
+    addNeed(NEED.arousal, lv === 1 ? 50 : 100);
+    return true;
+  }
+
+//__U223h noteHomeworkDone__
+  function noteHomeworkDone(course) {
+    var lv = nourishLevel('Intellectual');
+    if (lv === 1) addNeed(NEED.arousal, 100);
+    else if (lv === 2) addNeed(NEED.arousal, 200);
+    else if (lv >= 3) {
+      var hw = V() && V().homework && V().homework[course];
+      if (hw) hw.completed = hw.assigned;
+    }
   }
 
 //__U224 nourishTasteCapBonus__
@@ -2731,19 +2834,19 @@
 
 //__U225 nourishOverflowRate__
   function nourishOverflowRate() {
-    var lv = nourishLevel('Cooking');
-    return lv >= 3 ? 0.20 : lv >= 1 ? 0.10 : 0;
+    /* 厨艺不再提供溢出转化；改为炼制时间与丹药产量。 */
+    return 0;
   }
 
 //__U226 nourishAbsorbDiscount__
   function nourishAbsorbDiscount() {
-    var lv = nourishLevel('Studying');
-    return lv >= 3 ? 3 : lv >= 2 ? 2 : lv >= 1 ? 1 : 0;
+    /* 学习改为技能经验方向，不再给吸收折扣。 */
+    return 0;
   }
 
 //__U227 nourishDreamMinutes__
   function nourishDreamMinutes() {
-    return nourishLevel('Intellectual') >= 3 ? 100 : 120;
+    return 120;
   }
 
 //__U228 INTERNAL_SHOT_SKILL__
@@ -2757,6 +2860,17 @@
 
 //__U230 NEW_PART_SKILLS__
   var NEW_PART_SKILLS = { Foot: 1, Breasts: 1, Thigh: 1, Butt: 1 };
+
+//__U230a NOURISH_BASE_SKILL__
+  /* 原版没有部位技能的四个新部位 + 面部，用对应原版技能 10 级作为前置；
+   * 手部 10 级同时解锁手部和足部。 */
+  var NOURISH_BASE_SKILL = {
+    Foot: 'Hand',
+    Breasts: 'Oral',
+    Thigh: 'Hand',
+    Butt: 'Anal',
+    Face: 'Oral'
+  };
 
 //__U231 CUSTOM_SHOT_ACTS__
   var CUSTOM_SHOT_ACTS = {};
@@ -3095,21 +3209,18 @@
     addNeed(NEED.satisfaction, 50);
     fireLoadout('taste');
     addNeed(NEED.arousal, 30);
-    // 口部滋养：L2 品鉴加成；L3 额外记 1 次图鉴。
+    // 口部滋养：2 级让品鉴后更满足；3 级把一次品鉴算成两次。
     var oralLv = nourishLevel('Oral');
     if (oralLv >= 2) {
-      addNeed(NEED.satisfaction, 20);
-      addNeed(NEED.arousal, 10);
+      addNeed(NEED.satisfaction, 500);
+      addNeed(NEED.arousal, 100);
     }
-    if (oralLv >= 3 && e.flavor) {
-      noteCodex('flavor', flavorName, { tasted: true });
-      log('口部专精：额外记录 1 次图鉴。');
+    if (oralLv >= 3) {
+      noteCodexFromEntry(e, { forceFlavor: true, tasted: true });
+      noteNpcTasted(donor);
+      log('口部专精：这次品鉴按两次计算。');
     }
-    /* 厨艺 II：品鉴满足 +10 / 性欲 +5（不再加赏味袋容量）。 */
-    if (nourishLevel('Cooking') >= 2) {
-      addNeed(NEED.satisfaction, 10);
-      addNeed(NEED.arousal, 5);
-    }
+    /* 厨艺不再提供品鉴数值；改为炼制时间与丹药产量。 */
     applyPartBuff('Oral', 'taste');
     if (techLevel('aftertaste') >= 1) {
       s.aftertaste[donor] = { until: gameHours() + 12, flavor: flavorName };
@@ -3129,9 +3240,10 @@
       return false;
     }
     if (NOURISH_SKILLS.indexOf(skill) < 0) return false;
-    var base = Number(V().pcskills[skill]) || 0;
+    var baseSkill = NOURISH_BASE_SKILL[skill] || skill;
+    var base = Number(V().pcskills[baseSkill]) || 0;
     if (base < 1000) {
-      log(skillLabel(skill) + ' 需要原版等级 10 才能滋养。');
+      log(skillLabel(skill) + ' 需要前置 ' + skillLabel(baseSkill) + ' 10 级才能滋养。');
       return false;
     }
     var lv = nourishLevel(skill);
@@ -3340,25 +3452,15 @@
       applyMaleTag('绝顶贡礼');
     }
     var vagLv = nourishLevel('Vaginal');
-    if (vagLv >= 2) {
-      addNeed(NEED.satisfaction, 100);
-      log('阴部滋养：高潮满足 +100。');
-    }
-    if (nourishLevel('Dancing') >= 3 && enc && !enc._cccDanceSat) {
-      addNeed(NEED.satisfaction, 100);
-      enc._cccDanceSat = true;
-      log('舞蹈滋养：本场第一次高潮满足 +100。');
-    }
-    if (enc._cccFaceL3) {
-      enc._cccFaceL3 = false;
-      addNeed(NEED.satisfaction, 100);
-      log('艳色初显：本场第一次高潮满足 +100。');
-    }
     var buffPart = nourishPcPart(pc, target);
     /* nourishPcPart 返回原版部位 id（vagina / anus / thigh），这里必须先归一成技能名 */
     var buffSkill = buffPart ? (SHOT_PART_SKILL[buffPart] || nourishShotSkill(buffPart)) : null;
+    if (buffSkill === 'Vaginal' && vagLv >= 2) {
+      addNeed(NEED.satisfaction, 200);
+      log('阴部滋养：阴道高潮满足 +200。');
+    }
     if (buffSkill && ['Vaginal', 'Anal', 'Thigh'].indexOf(buffSkill) >= 0) {
-      applyPartBuff(buffSkill, 'pc', enc);
+      applyPartBuff(buffSkill, 'pc', enc, target);
     }
     var faceBuff = partBuffActive('Face');
     if (faceBuff && faceBuff.level >= 5 && !enc._cccFaceSat) {
@@ -3463,10 +3565,6 @@
           }
           var est = ensureEncStamina(enc);
           if (shot > 0) {
-            if (nourishLevel('Dancing') >= 1 && enc && !enc._cccDanceArousal) {
-              addNeed(NEED.arousal, 10);
-              enc._cccDanceArousal = true;
-            }
             if (nourishLevel('Dancing') >= 2 && enc && !enc._cccDanceStam) {
               spendNpcStamina(1, landed, donorName);
               enc._cccDanceStam = true;
@@ -3505,19 +3603,12 @@
               enc._cccScentArousal = true;
             }
             if (shotSkill === 'Breasts' && nourishLevel('Breasts') >= 2) {
-              addNeed(NEED.satisfaction, 100);
-              log('胸部滋养：乳交时满足 +100。');
-            }
-            if (shotSkill === 'Butt' && nourishLevel('Butt') >= 2) {
-              subNeed(NEED.pain, 50);
-              log('臀部滋养：臀交时疼痛 −50。');
+              addNeed(NEED.satisfaction, 200);
+              addNeed(NEED.arousal, 100);
+              log('胸部滋养：乳交高潮满足 +200、兴奋 +100。');
             }
             if (['Hand', 'Oral', 'Anal', 'Foot', 'Breasts', 'Butt'].indexOf(shotSkill) >= 0) {
-              applyPartBuff(shotSkill, 'shot', enc);
-            }
-            if (landed === 'anus' && nourishLevel('Anal') >= 2) {
-              subNeed(NEED.pain, 50);
-              log('肛门滋养：疼痛 −50。');
+              applyPartBuff(shotSkill, 'shot', enc, donor);
             }
             if (landed && landed !== 'vagina' && landed !== 'anus') {
               triggerBodyTagPhase(profile, 'external', enc);
@@ -3525,13 +3616,20 @@
             if (landed === 'face') {
               var faceLv = nourishLevel('Face');
               if (faceLv >= 1) {
-                addNeed(NEED.satisfaction, 20);
-                addNeed(NEED.arousal, 10);
+                addNeed(NEED.satisfaction, 200);
+                addNeed(NEED.arousal, 100);
               }
               if (faceLv >= 2) enc._cccFaceCost = true;
-              if (faceLv >= 3 && enc && !enc._cccFaceL3) {
-                enc._cccFaceL3 = true;
-                addNeed(NEED.arousal, 10);
+              if (faceLv >= 3) {
+                donorStatCall(donor, 'add_arousal', 500);
+                if (enc) {
+                  if (!enc._cccFaceL3Sat) enc._cccFaceL3Sat = {};
+                  if (!enc._cccFaceL3Sat[donorName]) {
+                    enc._cccFaceL3Sat[donorName] = true;
+                    donorStatCall(donor, 'add_satisfaction', 500);
+                  }
+                }
+                log('面部专精：他颜射你时兴奋 +500；本场对他的第一次颜射再满足 +500。');
               }
               /* 0.19.0：被「精液效果」tag 的男的射到脸 → 滋补袋解锁开关打开（与脸上有没有残留无关）。 */
               var st0 = ensureState();
@@ -5449,8 +5547,6 @@
     } else {
       rec.n = (rec.n || 1) + 1;
     }
-    // 智力滋养 I：每次收录额外 +1 计数。
-    if (s.nourish && s.nourish.Intellectual >= 1) rec.n = (rec.n || 1) + 1;
     if (opts.tasted) rec.tasted = true;
     if (isNew && !opts.silent) log('图鉴解锁：' + name + '。');
     return isNew;
@@ -7722,308 +7818,390 @@
   }
 
 //__U410 GUIDE_TOPICS__
+  var GUIDE_GROUPS = [
+    { id: 'body', title: '开局与身体', sub: '第一餐、器官、储精袋' },
+    { id: 'liquid', title: '液体与吸收', sub: '赏味袋、卵巢、吸收与残留' },
+    { id: 'craft', title: '炼化与丹药', sub: '肉鼎、丹药与丹方' },
+    { id: 'growth', title: '成长与状态', sub: '技能、滋养、赋相、感知、梦' },
+    { id: 'play', title: '遭遇与联动', sub: '体力、上限、3C' }
+  ];
+
   var GUIDE_TOPICS = [
     {
-      id: 'start', title: '开局 · 第一餐', sub: '精华怎么涨、什么时候觉醒',
+      group: 'body', id: 'start', title: '开局 · 第一餐', sub: '精华怎么涨，什么时候觉醒',
       secs: [
-        { h: '未觉醒能做什么', p: [
-          '面板从开局就能打开，但只有「器官总览」和「说明」两页。',
-          '器官图只画子宫底图与卵巢：储精袋、赏味袋隐藏，整张图不可点击；觉醒后才会多出「吸收」页。',
-          '器官图上方会显示「第一餐 精华 x / 10」，卵巢亮度按精华比例分 5 档。'
+        { h: '还没觉醒时', p: [
+          '面板从开局就能打开，开始通常只有「器官总览」和「说明」；如果滋补袋提前长出来，会多一个「滋养」页。',
+          '器官图只画子宫和卵巢；储精袋、赏味袋先不出现，整张图也点不了。觉醒后才会多出「吸收」页。',
+          '图上方会写「第一餐 精华 x / 10」，卵巢的亮度按精华多少分五档。'
         ] },
         { h: '精华怎么涨', p: [
-          '每次阴道内射 +2 精华，每场遭遇最多记一次（同一场第二发不再加），上限 10。',
-          '其他落点（肛门 / 口腔 / 体表）不涨精华。'
+          '每次阴道内射给你 2 点精华，每场遭遇只记一次；同一场第二发不再加。',
+          '精华在觉醒前最多 10 点。',
+          '肛门、口腔、体表这些落点都不涨精华。'
         ] },
         { h: '春梦', p: [
-          '从第一次阴道内射之后、觉醒之前，只要长睡（≥ 120 分钟；学识滋养 III 后 100 分钟）就会触发春梦。',
-          '春梦只加欲望，不推进觉醒；两次长睡之间没觉醒，下次长睡还会做。'
+          '第一次阴道内射之后、觉醒之前，只要长睡就会做春梦。',
+          '春梦只加欲望，不推进觉醒；如果一直没觉醒，下次长睡还会做。'
         ] },
         { h: '第一餐', p: [
-          '精华满 10 点后再长睡一次，触发第一餐梦（不需要体内还留着精液）。',
-          '觉醒时 10 点精华全部烧尽（归 0）；体内有残留就留下，没有也不影响觉醒。',
-          '等级 1、双储精袋与赏味袋开放，「初袋·赏味」点亮。'
+          '精华满 10 点后再长睡一次，就会做第一餐的梦。',
+          '觉醒时这 10 点精华会全部烧尽，变成 0；体内有没有残留都不影响。',
+          '醒来后到 1 级，左右储精袋和赏味袋开放，「初袋 · 赏味」也会点亮。'
         ] }
       ]
     },
     {
-      id: 'organs', title: '器官总览', sub: '点击、侧栏、解锁顺序',
+      group: 'body', id: 'organs', title: '器官总览', sub: '怎么点、有哪些、先开什么',
       secs: [
         { h: '怎么点', p: [
-          '点器官任意位置 → 局部放大 + 下方侧栏（竖管、来源行、可用操作）。',
-          '点来源行打开这一份液体的详情；右上角「全图」回全景。',
-          '器官里的液体只做视觉，不拦点击。'
+          '点器官任意位置，会局部放大，并在下面打开侧栏：能看到这一块的来源和能做的操作。',
+          '点侧栏里的来源行，会打开这一份液体的详情；右上角「全图」回到全景。',
+          '器官里的液体只做视觉，不会挡住点击。'
         ] },
-        { h: '器官有哪些', p: [
-          '左右储精袋、赏味袋、左右卵巢、滋补袋、肉鼎、宫腔、宫颈—阴道（主角爱液）。',
-          '右侧器官与左侧镜像；数值看侧栏与页面条。'
+        { h: '有哪些器官', p: [
+          '左右储精袋、赏味袋、左右卵巢、滋补袋、肉鼎、宫腔、宫颈和阴道（你的爱液）。',
+          '右边的器官和左边是镜像；具体数字看侧栏和页面上方的条。'
         ] },
         { h: '解锁顺序', p: [
-          '觉醒 → 储精袋 / 赏味袋开放。',
-          '技能与精华上限 → 靠技能页与长睡升级。',
-          '滋补袋 → 技能解锁（需要精液颜射后挂起，再长睡长成）。',
-          '肉鼎 → 双袋两档 + 滋补袋两档全满后，花精华预约，再双袋满 + 长睡长成。'
+          '先觉醒：储精袋和赏味袋开放。',
+          '技能和精华上限：在技能页花精华，或者预约后长睡升级。',
+          '滋补袋：被带精液效果的男性颜射后，长睡长出来。',
+          '肉鼎：储精袋到第 3 阶段、滋补袋扩到 20 毫升 / 5 个，再准备 60 精华和装满的双袋，长睡后长成。'
         ] }
       ]
     },
     {
-      id: 'bags', title: '储精袋与容量', sub: '10 / 30 / 80，升级要双袋满',
+      group: 'body', id: 'bags', title: '储精袋与容量', sub: '每侧 10 / 30 / 80 毫升，升级要双袋满',
       secs: [
         { h: '容量', p: [
-          '袋阶段 1 / 2 / 3 对应每侧 ' + BAG_CAPS.join(' / ') + ' ml；左右独立装，升级时同步。',
-          '总容量 = 每侧容量 × 2；「吸收」只往袋里装，装不下的部分留在原处。'
+          '储精袋分三个阶段，每侧分别是 10 / 30 / 80 毫升。',
+          '左右各自装，升级时两边一起升；总容量就是每侧容量乘二。',
+          '「吸收」只负责往袋里装，袋装不下的部分会留在原处。'
         ] },
         { h: '升级流程', p: [
-          '双袋都装满 → 技能页预约袋升级。',
-          '第一次长睡会饮尽双袋；之后重新装满，再长睡进入升级梦，醒来袋阶段 +1。',
-          '2 → 3 额外要求「身体滋养」L3。'
+          '先把左右两袋都装满，再去技能页预约袋升级。',
+          '第一次长睡会把双袋喝空；之后重新装满，再长睡一次，才会进升级梦，醒来袋子上一个阶段。',
+          '从第 2 阶段升第 3 阶段，还要求身体素质滋养到 3 级。'
         ] },
-        { h: '液体来源', p: [
-          '阴道 / 肛门 / 口腔 / 体表残留都能吸收；体表爱液要先在有效期内吸收。',
-          '转移支持 1 ml 步进与直接输入；来源行可查看供体、风味、特殊效果。'
+        { h: '液体怎么进来', p: [
+          '阴道、肛门、口腔里的精液，以及体表残留，都可以吸收。',
+          '体表爱液要在 1 小时内吸收，过时会干。',
+          '转移可以按 1 毫升加减，也可以直接填数量；来源行里能看是谁的、风味、体质和精液效果。'
         ] }
       ]
     },
     {
-      id: 'taste', title: '赏味袋与品尝', sub: '只品尝，不转精华',
+      group: 'liquid', id: 'taste', title: '赏味袋与品尝', sub: '只负责品尝和图鉴，不转精华',
       secs: [
         { h: '容量', p: [
-          '初始 10 ml；两次扩容各花 5 / 10 精华，上限 20 ml。',
-          '扩容在技能页/赏味袋小窗里操作。'
+          '赏味袋初始 10 毫升；花 5 精华扩到 15，再花 10 精华扩到 20。',
+          '扩容在升级页或赏味袋的详情里操作。'
         ] },
         { h: '品尝', p: [
-          '品尝 1 ml/次：解锁风味、记入图鉴，并把这一份标记为「已品尝」。',
-          '口部滋养 L2 提升品鉴满足，L3 额外记 1 次图鉴。',
-          '赏味袋不参与精华转化，只做品尝与图鉴。'
+          '每次品尝 1 毫升，会解锁这一份的风味、记进图鉴，并把它标成「已品尝」。',
+          '口部滋养 2 级让品鉴后满足 +500、兴奋 +100；3 级让一次品鉴算两次。',
+          '赏味袋不参与精华转化，只负责品尝和图鉴。'
         ] }
       ]
     },
     {
-      id: 'ovaries', title: '卵巢与精华', sub: '1 ml/小时，1:1 转精华',
+      group: 'liquid', id: 'ovaries', title: '卵巢与精华', sub: '每小时 1 毫升，1 比 1 转精华',
       secs: [
         { h: '转化', p: [
-          '每侧卵巢 1 ml/小时，1:1 转成精华；上限每侧 10 ml（技能可提高）。',
-          '卵巢只进不出：转进去的精液只用于转化，不能再转回袋子。'
+          '左右卵巢各自每小时转化 1 毫升，转成等量精华。',
+          '每侧能装 10 毫升。',
+          '卵巢只进不出：转进去的精液只用来变精华，不能再转回袋子。'
         ] },
         { h: '精华上限', p: [
-          '阶梯 10 / 20 / 40 / 60 / 80 / 100；升级条件：袋阶段达标 + 精华满 + 双袋满。',
-          '升级后精华归 0，上限提升；袋阶段要求：10 → 1，20–40 → 2，60–80 → 3。'
+          '精华上限按 10 / 20 / 40 / 60 / 80 / 100 往上走。',
+          '升级条件：储精袋阶段够、精华满、双袋也满。',
+          '升级会烧尽当前精华，变成 0，上限提高；10 点要求储精袋第 1 阶段，20 到 40 要求第 2 阶段，60 以上要求第 3 阶段。'
         ] },
-        { h: '精华用途', p: [
-          '技能树、感知、吸收等级、袋/赏味袋扩容、肉鼎与炼丹预约。',
-          '卵巢供光按 精华 / 上限 分 5 档，是未觉醒时唯一的进度视觉。'
+        { h: '精华用在哪', p: [
+          '技能树、感知、吸收等级、储精袋和赏味袋扩容、肉鼎和炼丹的预约。',
+          '卵巢的亮度按「精华 / 上限」分五档，是没觉醒时最直观的进度。'
         ] }
       ]
     },
     {
-      id: 'absorb', title: '吸收与残留', sub: '等级、成本、体表爱液',
+      group: 'liquid', id: 'absorb', title: '吸收与残留', sub: '哪些部位能吸、要什么条件、体表爱液',
       secs: [
-        { h: '吸收', p: [
-          '觉醒后多出一个「吸收」页：所有能接精液的部位都列出来，左侧是 50×50 的部位名占位图。',
-          '每个部位一个「吸收」按钮；有精液且该部位已解锁才能点，没有精液时按钮是灰的。',
-          '体表爱液也在这一页；女方高潮后 1 小时内有效。'
+        { h: '吸收页', p: [
+          '觉醒后会多出「吸收」页，把能接液体的部位都列出来。',
+          '每个部位有一个「吸收」按钮；有液体、并且这个部位已经解锁，按钮才能点。',
+          '体表爱液也在这一页，女方高潮后 1 小时内有效。'
         ] },
-        { h: '吸收等级', p: [
-          function () { return 'L2 肛门：' + absorbUnlockCost(2) + ' 精华，cap 10。'; },
-          function () { return 'L3 口腔：' + absorbUnlockCost(3) + ' 精华，cap 20。'; },
-          function () { return 'L4 体表：' + absorbUnlockCost(4) + ' 精华，cap 40。'; },
-          '滋养「吸收」相关节点可以打折。'
+        { h: '解锁顺序', p: [
+          '2 级开肛门：基础 5 精华，需要精华上限 10。',
+          '3 级开口腔：基础 10 精华，需要精华上限 20。',
+          '4 级开体表：基础 20 精华，需要精华上限 40。',
+          '吸收等级按基础精华花费，学习不再打折。'
         ] },
         { h: '体表爱液', p: [
-          '她高潮后会在体表留下爱液，1 小时内可吸收；吸收后进入肉鼎的「她」一路。',
-          '过期的体表爱液会干涸，不再计入。'
+          '她高潮后会在你身上留下爱液，1 小时内可以吸收。',
+          '吸收后进入肉鼎的「她的爱液」那一路。',
+          '超过时间会干涸，不能再吸。'
         ] }
       ]
     },
     {
-      id: 'cauldron', title: '肉鼎与炼化', sub: '20 ml、三路进料、4 小时一个 tag',
+      group: 'craft', id: 'cauldron', title: '肉鼎与炼化', sub: '20 毫升、三路进料、4 小时一个效果',
       secs: [
         { h: '进料', p: [
-          '容量 ' + CAULDRON_CAP + ' ml；三路：主角爱液 / 她的爱液 / 男方精液。',
-          '每份来源单独记录（供体、风味、tag），点来源行看详情。'
+          '肉鼎最多装 20 毫升，分三路：你的爱液、她的爱液、男方精液。',
+          '每一份来源都单独记录：是谁的、风味、体质或精液效果；点来源行可以看详情。'
         ] },
         { h: '炼化', p: [
-          '炼化一次 4 小时 / tag；按配方投入三种液体的比例，比例不对会失败或给低档产物。',
-          '炼化过程中显示进度；完成后得到 tag / 丹药材料。'
+          '炼化一次要 4 小时，得到一个特殊效果。',
+          '按配方投入三种液体的比例；比例不对会失败，或者只能得到低一档的东西。',
+          '炼化过程中会显示进度；完成后得到特殊效果，或者炼丹要用的材料。'
         ] },
-        { h: '解锁', p: [
-          '前置：双袋两档 + 滋补袋两档全满。',
-          '花精华预约 → 双袋装满 + 长睡 → 升级梦长成肉鼎。'
+        { h: '怎么长出来', p: [
+          '前置是：储精袋到第 3 阶段，滋补袋扩到 20 毫升 / 5 个。',
+          '准备 60 精华，双袋装满，再长睡，就会进肉鼎的升级梦。'
         ] }
       ]
     },
     {
-      id: 'pills', title: '丹药与丹方', sub: '炼化出方、炼丹、服用或送人',
+      group: 'craft', id: 'pills', title: '丹药与丹方', sub: '炼化出方、炼丹、自己吃或送人',
       secs: [
         { h: '丹方', p: [
-          '炼化成功会记录丹方（蓝图），长期有效。',
-          '图鉴的「丹方图鉴」按种类 × 女用/男用列出全部条目，未解锁显示 ？？？。'
+          '炼化成功一次，会记下对应的丹方，长期有效。',
+          '图鉴里的「丹方图鉴」按种类和女用 / 男用分开列；没解锁的显示问号。'
         ] },
         { h: '炼丹', p: [
-          '按丹方投入材料 → 丹药进背包；丹药分女用 / 男用。',
-          'tag 丹目前是唯一一种丹药。'
+          '按丹方投入材料，就能炼出丹药，丹药会进背包。',
+          '丹药分女用和男用；女用只能你自己吃，男用只能送男性人物。',
+          '目前的丹药都是给一个特殊效果。'
         ] },
         { h: '使用', p: [
-          '服用：给自己赋一个 tag。',
-          '赠送：包装后送 NPC，在对话菜单里给；对方会获得对应 tag。'
+          '女用丹药直接服用，会给自己一个特殊效果。',
+          '男用丹药先包装，再在对话菜单里送给对方；对方会得到对应效果。'
         ] }
       ]
     },
     {
-      id: 'skills', title: '技能树与升级', sub: '五系、消耗精华、长睡结算',
+      group: 'growth', id: 'skills', title: '技能树与升级', sub: '五系、花精华、长睡结算',
       secs: [
         { h: '五系', p: [
-          '扩张 / 精华 / 吸收 / 感官 / 技巧战斗。',
-          '点方块看前置、成本、当前等级；升级花精华。'
+          '技能分五系：扩张、精华、吸收、感官、技巧战斗。',
+          '点一个格子，会显示它的前置、花费和当前等级；升级花精华。'
         ] },
         { h: '预约类', p: [
-          '袋升级、精华上限、感知预约都是「先预约、再长睡结算」。',
-          '预约占梦境单槽；已有别的梦时会顺延。'
+          '储精袋升级、精华上限、感知，都是「先预约，再长睡结算」。',
+          '一次只能做一个梦；已经有别的梦时，新的预约会往后排。'
         ] },
         { h: '注意', p: [
-          '部分节点要求袋阶段或前置技能，不满足时按钮置灰。',
-          function () { return '升级梦需要长睡 ≥' + nourishDreamMinutes() + ' 分钟。'; }
+          '有些格子要求储精袋阶段或前置技能，不满足时按钮是灰的。',
+          '升级梦需要长睡两小时。'
         ] }
       ]
     },
     {
-      id: 'nourish', title: '滋养', sub: '17 项 × 5 级，消耗双袋精液',
+      group: 'growth', id: 'nourish', title: '滋养', sub: '滋补袋、17 项滋养与部位效果',
       secs: [
-        { h: '结构', p: [
-          '17 项 × 5 级：部位 9 / 身体 3 / 学识 3 / 技艺 2。',
-          '每级消耗双袋精液 ' + NOURISH_COSTS.join(' / ') + ' ml。'
+        { h: '两套东西', p: [
+          '滋养分两块：一块是小腹里的「滋补袋」，装精液，给身上的部位开临时效果；另一块是「滋养等级」，用左右储精袋里的精液升级，永久生效。',
+          '两边的精液不通用：升级看储精袋，滋补袋只负责部位效果。',
+          '滋补袋长成后，面板才会出现「滋养」页。'
         ] },
-        { h: '效果', p: [
-          '1–3 级给数值效果；4–5 级只做「专精」与进度。',
-          '部位 L4+ 可以「部位滋养」：1 ml 一次，限时 buff。',
-          '学识滋养会缩短长睡阈值（III 级 120 → 100 分钟）。'
+        { h: '滋补袋怎么长出来', p: [
+          '需要一个带「精液效果」的男性——浓精、溢满反哺、淫浸、暖流、润袋、润养，任意一种都行——并且真的射在你脸上。',
+          '体热、易沾这类体质效果不算；干射、没有射到脸上也不算。',
+          '射到脸以后，下一次长睡（至少两小时）会做「滋补袋长成」的梦。',
+          '梦一次只能排一个：先感知，再升级，然后第一餐 / 春梦，最后才是滋补袋。',
+          '如果这一觉被别的梦占了，滋补袋的预约会保留，下次长睡继续；如果当时已经有别的梦在排队，这次颜射不会被记下，要等梦空了再射一次。',
+          '擦掉脸上的痕迹也没关系，记下的是这次射精；睡眠不足、或者中途醒来，都不会长袋，预约会保留。',
+          '没觉醒也可以先长袋，但滋养等级要觉醒后才能升。'
+        ] },
+        { h: '袋子的容量和槽', p: [
+          '刚长出来是 10 毫升，能同时保留 3 个部位效果。',
+          '在「升级」里花 5 精华扩到 15 毫升 / 4 个；再花 10 精华扩到 20 毫升 / 5 个。升级立刻生效，不用睡，也不看觉醒。',
+          '容量是能装多少精液；槽是能同时保留几个部位效果，不是能装几个人。',
+          '袋里可以装很多人的精液，只受容量限制；装谁的只影响你之后点谁的那一份。'
+        ] },
+        { h: '怎么装精液', p: [
+          '只能从左右储精袋转：器官页、点左袋或右袋里的某个人、转入滋补袋。',
+          '不能从赏味袋、卵巢、肉鼎或身上的残留直接转。',
+          '装进去会保留来源和风味 / 体质 / 精液效果；袋满时只转一部分，剩下的留在储精袋。',
+          '放进去不会自己变多、变少或坏掉；用多少取多少，也可以全部转回储精袋。'
+        ] },
+        { h: '滋养等级怎么升', p: [
+          '一共 17 项：9 个部位、3 个身体、3 个学识、2 个技艺。每项 5 级。',
+          '要先觉醒；对应原版技能要到 10 级；没到 10 级，那一行会锁住，不能升。',
+          '升级消耗左右储精袋的精液，不是滋补袋：从 0 升到 1 级要 8 毫升，之后 16 / 24 / 36 / 48 毫升升到 5 级；一项从 0 到 5 一共 132 毫升。',
+          '1 到 3 级给永久效果；部位 4、5 级还会多一个「用滋补袋开临时效果」的用法；其他项目 4、5 级只是专精称号，不再加新效果。',
+          '3 级不是简单把 1、2 级相加：同类数值通常取最高级；不同类的效果仍会保留。'
+        ] },
+        { h: '原版没有的技能', p: [
+          '足部、胸部、腿部、臀部、面部在原版没有对应技能，改看相近技能。',
+          '足部和腿部都看手部；手部到 10 级会同时解锁手部、足部和腿部。',
+          '胸部和面部看口部；臀部看肛门。',
+          '这些原版技能到 10 级后，对应滋养就能从 1 级开始升。'
+        ] },
+        { h: '其他项目大概做什么', p: [
+          '手：1 到 3 级都只让手交射得更多，3 级是 +3 毫升，不再叠加 1 / 2 级。',
+          '口：1 级口交射得更多；2 级品鉴后满足 +500、兴奋 +100；3 级一次品鉴算两次。',
+          '阴：1 级射得更多；2 级阴道高潮满足 +200；3 级每场首次高潮后回 1 体力。',
+          '肛：1 级射得更多；2 级肛门疼痛 −50%；3 级肛门射精时他多扣 1 体力。',
+          '足 / 腿：1 级射得更多；2 级你少扣 1 体力；3 级他多扣 1 体力。',
+          '胸：1 级射得更多；2 级乳交男射时你满足 +200、兴奋 +100；3 级他多扣 1 体力。',
+          '臀：1 级射得更多；2 级臀部疼痛 −50%；3 级他多扣 1 体力。',
+          '面部：被颜射后满足 +200、兴奋 +100；2 级让本场第一次高潮少扣体力；3 级颜射你时对方兴奋 +500，对方本场首次颜射你再满足 +500。',
+          '身体：身体素质加体力上限；魅力让你被人碰时对方更兴奋，3 级改成只让对方射得更多；舞蹈在你主动碰对方时让对方兴奋，2 级让他多扣体力。',
+          '学识：智力让写作业加兴奋，3 级写一次只花 1 分钟并直接完成；学习让技能经验增加时加兴奋，每天每个技能只触发一次，3 级改成技能经验 +100%；意志力降低高潮消耗、减少受到的疼痛，并在每场遭遇第一次体力见底时救你一次。',
+          '技艺：性知识加快卵巢转化、延长滋养效果；厨艺缩短炼丹 / 炼化时间，2 级还会多出丹药。',
+          '每一级的具体数字，滋养页那一行会逐条写出来。'
+        ] },
+        { h: '部位效果怎么用', p: [
+          '部位技能到 4 级后，去器官页、滋补袋、点某个人、滋补、选部位。',
+          '每次用 1 毫升，给那个部位一个临时效果；基础是 4 级 12 小时、5 级 24 小时。',
+          '性知识 2 / 3 级会把这个时间再延长 25% / 50%；也就是 4 级 15 / 18 小时，5 级 30 / 36 小时。',
+          '袋空，或这个人的那份已经用完了，就用不了。',
+          '同一个部位只保留一个效果；再点会替换并重新计时。',
+          '同时保留的数量等于袋子槽数；满了会顶掉最早到期的那个。',
+          '效果每场遭遇每个部位只发动一次：你在行动里第一次用到该部位时触发；口部品鉴也算一次使用；脸部没有对应行动，仍在开场触发。'
+        ] },
+        { h: '部位效果一览', p: [
+          '所有部位统一：4 级——你用这个部位做行动时，对方兴奋 +200。',
+          '5 级——在 4 级基础上，对方再满足 +200。',
+          '每场遭遇每个部位只发动一次；基础 4 级 12 小时、5 级 24 小时，性知识 2 / 3 级会延长到 15 / 18 和 30 / 36 小时。'
+        ] },
+        { h: '不要搞混', p: [
+          '升级技能用储精袋；滋补袋只给部位临时效果。',
+          '袋里的精液是谁的，不改变效果强弱，只影响你点谁的那一份。',
+          '袋槽不是人数；袋里可以装很多人的精液。',
+          '没觉醒也可以先长袋，但滋养等级要觉醒后才能升。'
+        ] },
+        { h: '推荐顺序', p: [
+          '先让带精液效果的男性颜射，长睡长袋，从储精袋转精液进袋，把对应的原版技能练到 10 级，升部位到 4 级，最后在器官页用袋开效果。'
         ] }
       ]
     },
     {
-      id: 'loadout', title: '赋相', sub: '装上才生效',
+      group: 'growth', id: 'loadout', title: '赋相', sub: '装上的才生效',
       secs: [
         { h: '装载', p: [
-          '学会的 tag 在赋相页装载；只有装上的对主角生效。',
-          '槽位分风味 / 体质 / 效果；随时可换，不消耗。'
+          '学会的特殊效果会在赋相页列出来；只有装上的才对你生效。',
+          '槽位分风味、体质、效果；随时可以换，不消耗东西。'
         ] },
-        { h: 'NPC 身上的 tag', p: [
-          '女 NPC 身上的同名 tag 只做展示 / 图鉴 / 炼化来源，不结算效果。'
+        { h: '别人身上的同名效果', p: [
+          '女性人物身上的同名效果只做展示、图鉴和炼化来源，不会替她结算。'
         ] }
       ]
     },
     {
-      id: 'sense', title: '感知与图鉴', sub: '看到什么才记什么',
+      group: 'growth', id: 'sense', title: '感知与图鉴', sub: '看到什么才记什么',
       secs: [
         { h: '感知', p: [
-          '容量感知：免费，解锁魅魔手记与容量信息。',
-          '风味感知 ' + PERCEPTION_SKILLS.senseFlavor.cost + ' 精华（cap 10）；体质 ' +
-            PERCEPTION_SKILLS.senseBody.cost + '（cap 20）；精液 ' + PERCEPTION_SKILLS.senseSemen.cost +
-            '（cap 40）；认证官 ' + PERCEPTION_SKILLS.certifier.cost + '（cap 40）。'
+          '容量感知免费，会解锁魅魔手记和容量信息。',
+          '风味感知 5 精华，需要精华上限 10。',
+          '体质感知 12 精华，需要精华上限 20。',
+          '精液感知 24 精华，需要精华上限 40。',
+          '认证官 30 精华，需要精华上限 40。'
         ] },
         { h: '图鉴', p: [
-          '四块：男性（风味 / 体质 / 精液）、女性（风味 / 体质 / 爱液）、特殊液体、丹方。',
-          '没感知到的不进图鉴，未解锁显示 ？？？；特殊与丹方永远占位。',
-          '女性三条要在肉鼎炼化过带该 tag 的爱液才收录。'
+          '图鉴分四块：男性（风味、体质、精液）、女性（风味、体质、爱液）、特殊液体、丹方。',
+          '没感知到的东西不会进图鉴；没解锁的显示问号，特殊液体和丹方会一直占位。',
+          '女性的三条要在肉鼎里炼化过带对应效果的爱液才会收录。'
         ] },
         { h: '认证官', p: [
-          '认证官解锁后可以给 NPC 认证；3C 卡上会显示「3C 认证」。',
-          '没有魅魔包时，3C 侧显示「未认证」。'
+          '认证官解锁后，可以给人物做认证；3C 的人物卡上会显示「3C 认证」。',
+          '没装魅魔时，3C 那边只会显示「未认证」。'
         ] }
       ]
     },
     {
-      id: 'dream', title: '梦境与长睡', sub: '单槽、优先级、阈值',
+      group: 'growth', id: 'dream', title: '梦境与长睡', sub: '一次一个梦、先后顺序、睡多久',
       secs: [
-        { h: '单槽', p: [
-          '升级 / 感知 / 觉醒 / 春梦 / 滋补袋，同一时间只有一个。',
-          '优先级：感知 > 升级 > 第一餐 / 春梦 > 滋补袋。'
+        { h: '一次一个梦', p: [
+          '升级、感知、觉醒、春梦、滋补袋，同一时间只能做一个。',
+          '先后顺序：先感知，再升级，然后第一餐或春梦，最后才是滋补袋。'
         ] },
-        { h: '长睡阈值', p: [
-          function () { return '基础 ' + nourishDreamMinutes() + ' 分钟；学识滋养 III 后 100 分钟。'; },
-          '不足阈值只记日志，预约保留。'
+        { h: '长睡要多久', p: [
+          '基础要两小时。',
+          '睡不够只会记一条日志，预约会保留，下次长睡继续。'
         ] },
-        { h: '类型', p: [
-          '第一餐：精华满 10 后触发，觉醒并烧尽精华（不需要体内有残留）。',
+        { h: '有哪些梦', p: [
+          '第一餐：精华满 10 后触发，觉醒并烧尽精华，不需要体内有残留。',
           '春梦：第一次阴道内射之后、觉醒之前的长睡触发，只加欲望。',
-          '升级梦：袋升级 / 精华上限 / 肉鼎解锁。',
-          '感知梦：风味 / 体质 / 精液 / 认证官。',
-          '滋补袋梦：脸上有痕迹后长出滋补袋。'
+          '升级梦：储精袋升级、精华上限、肉鼎解锁。',
+          '感知梦：风味、体质、精液、认证官。',
+          '滋补袋梦：被带精液效果的男性颜射后，长睡长出滋补袋。'
         ] }
       ]
     },
     {
-      id: 'encounter', title: '遭遇与体力', sub: '对抗条、谁扣体力、榨干与结束',
+      group: 'play', id: 'encounter', title: '遭遇与体力', sub: '对抗条、谁扣体力、榨干与结束',
       secs: [
         { h: '对抗条', p: [
-          '一条对抗条：左边是你，右边是对方；中间的白线是双方剩余体力的分界。',
-          '只有一个对方时，右边就是他 / 她一个人；群交时右边按人分成几段，每段写名字，头顶写出各自的数值。',
+          '一条对抗条：左边是你，右边是对方；中间的白线是两边剩余体力的分界。',
+          '只有一个对方时，右边就是这一个人；群交时右边按人分成几段，每段写名字，头顶写各自的数字。',
           '每段的长短只表示这个人还剩多少体力，不影响别人。'
         ] },
         { h: '谁扣体力', p: [
-          '只有高潮 / 射精扣体力，普通动作和回合不扣。',
-          function () { return '你每次高潮 -' + ENC_STAM_PC + '；对方每次高潮（男方射精 / 女方到）通常 -' + ENC_STAM_NPC + '。'; },
-          '精液或爱液已经见底时，对方的高潮仍然扣体力，并出现「干射」描写；不会因为「没东西可射」就白拿一轮。',
+          '只有高潮或射精扣体力，普通动作和回合不扣。',
+          '你每次高潮 -3；对方每次高潮（男方射精、女方到）通常 -4。',
+          '精液或爱液已经见底时，对方高潮仍然扣体力，并出现「干射」的描写；不会因为没东西可射就白拿一轮。',
           '滋养和技艺可以让你少扣 1 点，或让对方某些玩法多扣 1 点。'
         ] },
         { h: '榨干与结束', p: [
-          '某个人体力归零 = 被榨干：他 / 她剩下的精液或爱液全归你，然后退出对抗条（还在场景里，只是之后只能干射）。',
+          '某个人体力归零就是被榨干：他或她剩下的精液、爱液全归你，然后退出对抗条；人还在场景里，只是之后只能干射。',
           '群交时榨干一个不会结束，其他人继续；只有所有人都被榨干，或者你自己力竭，遭遇才结束。',
-          '中途加入的人会自动补一段满体力；离开的人从条上消失。'
+          '中途加入的人会自动补一段满体力；离开的人会从条上消失。'
         ] },
-        { h: '余韵', p: [
-          '技艺「余韵」在结束后按你的高潮次数回满足 / 体力；下一场开始可能多带 1 点体力。'
-        ] },
-        { h: '落点', p: [
-          '内射落点决定进袋 / 进肉鼎 / 记图鉴；「深宫直送」会直接进存储。',
+        { h: '余韵与落点', p: [
+          '技艺「余韵」会在结束后按你的高潮次数回满足和体力；下一场开始可能多带 1 点体力。',
+          '内射落在哪里，决定进袋子、进肉鼎还是记图鉴；「深宫直送」会直接进储精袋。',
           '射精量受技能、对方身上的特殊效果和遭遇里的技巧影响。'
         ] }
       ]
     },
     {
-      id: 'limits', title: '体力与液体上限', sub: '双方体力、精液 / 爱液能存多少、多久回满',
+      group: 'play', id: 'limits', title: '体力与液体上限', sub: '双方体力、精液和爱液能存多少、多久回满',
       secs: [
         { h: '你的体力', p: [
           '每场遭遇开始时，你的体力基本是满的；上限由体格、身体锻炼和滋养决定。',
-          '体力只在你自己高潮时扣，普通动作和回合不扣。',
-          '体力见底就会撑不住，遭遇结束；「意志力」滋养可以让你第一次见底时保留 1 点。'
+          '体力只在你高潮时扣，普通动作和回合不扣。',
+          '体力见底就会撑不住，遭遇结束；意志力滋养可以让你第一次见底时保留 1 点。'
         ] },
         { h: '对方的体力', p: [
-          '对方也有一条自己的体力，上限由体格决定；每场遭遇开始时是满的。',
-          '对方每次高潮扣体力；即使已经射不出 / 喷不出，也照样扣，并会出现「干射」的描写。',
-          '对方体力见底就是「榨干」：剩下的精液 / 爱液全归你，这个人退出对抗条；群交里其他人继续。'
+          '对方也有自己的体力，上限由体格决定；每场开始时是满的。',
+          '对方每次高潮扣体力；即使已经射不出、喷不出，也照样扣，并会出现「干射」的描写。',
+          '对方体力见底就是「榨干」：剩下的精液、爱液全归你，这个人退出对抗条；群交里其他人继续。'
         ] },
         { h: '精液上限与恢复', p: [
           '每个男性有自己的精液上限，通常在 5–20 毫升之间；体格越好，能存的越多。',
-          '每 ' + RECOVER_TICK_HOURS + ' 小时恢复 1–3 毫升，回到上限就停；所以刚被榨干的人，短时间内再来也射不出多少。',
+          '每 2 小时恢复 1–3 毫升，回到上限就停；所以刚被榨干的人，短时间内再来也射不出多少。',
           '人物卡上会写「精液 当前 / 上限」和恢复速度；没被榨过的时候通常会慢慢回到满。'
         ] },
         { h: '爱液上限与恢复', p: [
-          '每个女性也有自己的爱液上限，范围和恢复节奏跟精液一样：5–20 毫升，每 ' + RECOVER_TICK_HOURS + ' 小时回 1–3 毫升。',
-          '她到的时候会按当时有多少留下爱液；见底时也会出现「干射」描写。',
-          '榨干她时，剩下的爱液会全部落到你身上，' + NECTAR_DRY_HOURS + ' 小时内可以吸收。'
+          '每个女性也有自己的爱液上限，范围和恢复节奏跟精液一样：5–20 毫升，每 2 小时回 1–3 毫升。',
+          '她到的时候会按当时有多少留下爱液；见底时也会出现「干射」的描写。',
+          '榨干她时，剩下的爱液会全部落到你身上，1 小时内可以吸收。'
         ] },
-        { h: '别和你的袋子搞混', p: [
+        { h: '别和袋子搞混', p: [
           '这里的上限是「对方身体里能存多少」，不是「你能装多少」。',
           '你能装多少看储精袋：每侧 10 / 30 / 80 毫升；袋子满了，多出来的会留在体内，之后还能吸收。'
         ] }
       ]
     },
     {
-      id: 'c3', title: '3C 联动', sub: '认证、提名、线索、榜单',
+      group: 'play', id: 'c3', title: '3C 联动', sub: '认证、提名、线索、榜单',
       secs: [
         { h: '手机 3C', p: [
-          '首页 / 线索 / 榜单三个 tab；帖子、评论、黑卡、条款都在这里。',
+          '3C 有首页、线索、榜单三个页面；帖子、评论、黑卡、条款都在这里。',
           '从手机桌面打开，不占魅魔面板。'
         ] },
-        { h: '与魅魔的关系', p: [
-          '认证：魅魔「认证官」+ NPC 数据；没有魅魔包时显示未认证。',
-          '3C 手记卡（排在魅魔手记下面）放认证状态、奖项、提名与线索；没装 3C 时这张卡不存在。',
-          '榜单 tier-4 会优先找图鉴里还没收录过的 NPC。'
+        { h: '和魅魔的关系', p: [
+          '认证：魅魔的认证官加上人物数据；没装魅魔时显示未认证。',
+          '3C 的手记卡排在魅魔手记下面，放认证状态、奖项、提名和线索；没装 3C 时这张卡不存在。',
+          '榜单里更稀有的那一档，会优先找图鉴里还没收录过的人物。'
         ] },
-        { h: '组合安装', p: [
-          'Core + Succubus：没有 3C 入口，魅魔本体照常。',
-          'Core + 3C：没有魅魔数据，认证 / 图鉴降级。',
+        { h: '不同装法', p: [
+          '只装基础包和魅魔：没有 3C 入口，魅魔本体照常。',
+          '只装基础包和 3C：没有魅魔数据，认证和图鉴会降级。',
           '三个都装：完整玩法。'
         ] }
       ]
@@ -8043,21 +8221,31 @@
     var head = document.createElement('div');
     head.className = 'ccc-card';
     head.appendChild(makeHeader('说明 · 全部教程'));
-    head.appendChild(makeNote('按机制分成 ' + GUIDE_TOPICS.length + ' 个板块。点一个进去看完整说明，每个板块底部都能返回这里。'));
+    head.appendChild(makeNote('按 ' + GUIDE_GROUPS.length + ' 个大板块整理，共 ' + GUIDE_TOPICS.length +
+      ' 个条目。点一个进去看完整说明，每个条目底部都能回到这里。'));
     root.appendChild(head);
 
-    var grid = document.createElement('div');
-    grid.className = 'ccc-guide-grid';
-    GUIDE_TOPICS.forEach(function (t) {
-      var card = document.createElement('div');
-      card.className = 'ccc-guide-topic';
-      card.setAttribute('data-ccc-key', 'guide:' + t.id);
-      card.appendChild(makeHeader(t.title));
-      card.appendChild(makeNote(t.sub));
-      card.onclick = function () { S._guideTab = t.id; refreshPanel(); };
-      grid.appendChild(card);
+    GUIDE_GROUPS.forEach(function (group) {
+      var topics = GUIDE_TOPICS.filter(function (t) { return t.group === group.id; });
+      if (!topics.length) return;
+      var section = document.createElement('div');
+      section.className = 'ccc-card';
+      section.appendChild(makeHeader(group.title));
+      section.appendChild(makeNote(group.sub));
+      var grid = document.createElement('div');
+      grid.className = 'ccc-guide-grid';
+      topics.forEach(function (t) {
+        var card = document.createElement('div');
+        card.className = 'ccc-guide-topic';
+        card.setAttribute('data-ccc-key', 'guide:' + t.id);
+        card.appendChild(makeHeader(t.title));
+        card.appendChild(makeNote(t.sub));
+        card.onclick = function () { S._guideTab = t.id; refreshPanel(); };
+        grid.appendChild(card);
+      });
+      section.appendChild(grid);
+      root.appendChild(section);
     });
-    root.appendChild(grid);
   }
 
 //__U413 renderGuideTopic__
@@ -9100,7 +9288,7 @@
     headRow.appendChild(makeSpan(totalMax + ' 格 · 已点亮 ' + totalLit, 'ccc-grp-count'));
     head.appendChild(headRow);
     head.appendChild(makeNote('原版技能等级 10 之后，用储精袋里的 ml 滋养。粉色菱形 = 滋养等级，满三级变成金色。'));
-    head.appendChild(makeNote('部位 L4/L5 解锁限时滋养 buff；用滋补袋 1 ml 激活。非部位 L4/L5 暂为专精占位。'));
+    head.appendChild(makeNote('部位 L4/L5 解锁限时滋养 buff；在器官页的滋补袋里选来源使用 1 ml 激活。非部位 L4/L5 暂为专精占位。'));
     if (s.nourishBag.unlocked) {
       head.appendChild(makeNote('当前部位滋养 ' + (s.partBuffs || []).filter(function (b) { return b.until > gameHours(); }).length +
         ' / ' + nourishBagSlotsOf(s) + ' 槽；滋补袋 ' + nourishBagTotal(s).toFixed(1) + ' / ' + nourishBagCapOf(s) + ' ml。'));
@@ -9143,7 +9331,8 @@
       card.appendChild(gr);
 
       group.skills.forEach(function (skill) {
-        var raw = Number((V().pcskills || {})[skill]) || 0;
+        var baseSkill = NOURISH_BASE_SKILL[skill] || skill;
+        var raw = Number((V().pcskills || {})[baseSkill]) || 0;
         var base = Math.floor(raw / 100);
         var lv = nourishLevel(skill);
         var maxed = lv >= NOURISH_MAX;
@@ -9165,7 +9354,9 @@
         var titleLine = document.createElement('div');
         titleLine.className = 'ccc-nourish-title-line';
         titleLine.appendChild(makeSpan(skillLabel(skill), 'ccc-nourish-name'));
-        titleLine.appendChild(makeSpan('原版 ' + base + ' 级', 'ccc-nourish-base'));
+        titleLine.appendChild(makeSpan(
+          baseSkill === skill ? ('原版 ' + base + ' 级') : ('前置 ' + skillLabel(baseSkill) + ' ' + base + ' 级'),
+          'ccc-nourish-base'));
         body.appendChild(titleLine);
 
         if (NOURISH_FLAVOR[skill]) {
@@ -9187,22 +9378,15 @@
         if (maxed) {
           act.appendChild(makeSpan('专精', 'ccc-badge'));
         } else if (base < 10) {
-          act.appendChild(makeSpan('需要原版 10 级', 'ccc-locked-note'));
+          act.appendChild(makeSpan('需要' + skillLabel(baseSkill) + ' 10 级', 'ccc-locked-note'));
         } else {
           act.appendChild(makeSpan('下一级 ' + nextCost + ' ml', 'ccc-nourish-cost'));
           act.appendChild(makeButton('滋养', (function (sk) {
             return function () { nourishSkill(sk); refreshPanel(); };
           })(skill)));
         }
-        if (isPartSkill(skill) && lv >= 4) {
-          /* 满级后滋补袋不再有额外效果，只挂一个 MAX 标记（不再给按钮）。 */
-          if (maxed) {
-            act.appendChild(makeSpan('MAX', 'ccc-max'));
-          } else {
-            act.appendChild(makeButton('使用滋补袋', (function (sk) {
-              return function () { nourishPart(sk); refreshPanel(); };
-            })(skill)));
-          }
+        if (isPartSkill(skill) && maxed) {
+          act.appendChild(makeSpan('MAX', 'ccc-max'));
         }
         row.appendChild(act);
 
@@ -9985,7 +10169,7 @@
       id: 'abs', sys: 'abs', name: '吸收等级',
       pre: '—', req: 'Lv2 cap 10；Lv3 cap 20；Lv4 cap 40', trig: '点击解锁',
       cost: absorbUnlockCost(2) + ' / ' + absorbUnlockCost(3) + ' / ' + absorbUnlockCost(4) +
-        ' 精华（学习滋养可减免）',
+        ' 精华',
       cur: (s.unlocks.anal ? 1 : 0) + (s.unlocks.swallow ? 1 : 0) + (s.unlocks.body ? 1 : 0),
       levels: [
         {
@@ -11109,13 +11293,6 @@
     bar.appendChild(fill);
     body.appendChild(bar);
     body.appendChild(makeNote('精液 ' + p.cur.toFixed(1) + ' / ' + p.cap + ' ml · 恢复 1–3 ml / 2 小时'));
-    if (nourishLevel('Intellectual') >= 2) {
-      var stat = npcStat(name);
-      if (stat) {
-        body.appendChild(makeNote('手记统计：累计 ' + (stat.shots || 0) + ' 次 · ' +
-          (Number(stat.ml) || 0).toFixed(1) + ' ml。'));
-      }
-    }
 
     var rows = document.createElement('div');
     rows.className = 'ccc-npc-rows';
@@ -11833,11 +12010,11 @@
     st.pc = Math.max(0, st.pc - n);
     st.flash = '你到了 · −' + n;
     if (st.pc <= 0 && !st.collapsed) {
-      if (nourishLevel('Willpower') >= 2 && !st._cccWillSurvive) {
-        st._cccWillSurvive = true;
-        st.pc = 1;
+      if (nourishLevel('Willpower') >= 3 && !st._cccWillSave6) {
+        st._cccWillSave6 = true;
+        st.pc = 6;
         st.flash = '意志力 · 撑住';
-        log('意志力滋养：首次力竭时撑住，保留 1 点体力。');
+        log('意志力滋养：本场第一次体力见底不会结束，回复 6 点体力。');
         return;
       }
       st.collapsed = true;
@@ -11920,15 +12097,14 @@
 //__U518 onPcCollapse__
   function onPcCollapse(st) {
     try {
-      var mul = nourishLevel('Willpower') >= 3 ? 0.5 : 1;
-      try { setup.Needs.increase_need('Pain', Math.round(150 * mul)); } catch (e1) { console.error(e1); }
-      try { setup.Needs.increase_need('Satisfaction', Math.round(200 * mul)); } catch (e2) { console.error(e2); }
+      try { setup.Needs.increase_need('Pain', 150); } catch (e1) { console.error(e1); }
+      try { setup.Needs.increase_need('Satisfaction', 200); } catch (e2) { console.error(e2); }
       try {
         var need = V().pcneeds;
         if (need) need.Arousal = 0;
       } catch (e3) { console.error(e3); }
       pushEncText(pickSeeded(COLLAPSE_LINES, st.name + '|collapse'));
-      log('力竭：你撑不住了。' + (mul < 1 ? '（意志力滋养：惩罚减半）' : ''));
+      log('力竭：你撑不住了。');
     } catch (e) {
       console.error('[CCC] onPcCollapse', e);
     }
@@ -12085,6 +12261,100 @@
     }
   }
 
+//__U524a installNeedPatch__
+  function installNeedPatch() {
+    try {
+      var N = setup.Needs;
+      if (!N || typeof N.increase_need !== 'function' || N.__cccPainPatched) return;
+      var orig = N.increase_need;
+      N.increase_need = function (key, amt) {
+        try {
+          if ((key === 'Pain' || key === 'pain') && Number(amt) > 0) {
+            amt = Number(amt) * nourishWillpowerPainScale();
+          }
+        } catch (e) { }
+        return orig.call(this, key, amt);
+      };
+      N.__cccPainPatched = true;
+    } catch (e) { console.error('[CCC] installNeedPatch', e); }
+  }
+
+//__U524b installHomeworkPatch__
+  function installHomeworkPatch() {
+    try {
+      if (setup.School && typeof setup.School.do_homework === 'function' && !setup.School.__cccHwPatched) {
+        var origHw = setup.School.do_homework;
+        setup.School.do_homework = function (course, minutes) {
+          var ret = origHw.apply(this, arguments);
+          try { noteHomeworkDone(course); } catch (e) { }
+          return ret;
+        };
+        setup.School.__cccHwPatched = true;
+      }
+      if (setup.Time && typeof setup.Time.advance_time === 'function' && !setup.Time.__cccHwFastPatched) {
+        var origAdv = setup.Time.advance_time;
+        setup.Time.advance_time = function (minutes) {
+          var fast = false;
+          try {
+            fast = !!(window.__cccHwFastUntil && Date.now() <= window.__cccHwFastUntil &&
+              nourishLevel('Intellectual') >= 3);
+          } catch (e) { }
+          window.__cccHwFastUntil = 0;
+          return origAdv.call(this, fast ? 1 : minutes);
+        };
+        setup.Time.__cccHwFastPatched = true;
+      }
+      if (typeof document !== 'undefined' && document.addEventListener && !window.__cccHwClickPatched) {
+        window.__cccHwClickPatched = true;
+        document.addEventListener('click', function (ev) {
+          try {
+            var el = ev.target;
+            if (el && el.nodeType === 3) el = el.parentElement;
+            if (el && el.closest) el = el.closest('a');
+            if (!el || el.tagName !== 'A') return;
+            var txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (/^Do .+ homework$/i.test(txt)) window.__cccHwFastUntil = Date.now() + 1500;
+          } catch (e) { }
+        }, true);
+      }
+    } catch (e) { console.error('[CCC] installHomeworkPatch', e); }
+  }
+
+//__U524c installSkillPatch__
+  function installSkillPatch() {
+    try {
+      var P = window.Person;
+      if (!P || !P.prototype || typeof P.prototype.raise_skill !== 'function') return;
+      if (P.prototype.__cccSkillPatched) return;
+      var orig = P.prototype.raise_skill;
+      P.prototype.raise_skill = function (skill, level_check, multiplier, amount) {
+        var isPc = !!this.is_pc;
+        var before = 0;
+        if (isPc) {
+          try { before = Number((V().pcskills || {})[skill]) || 0; } catch (e) { }
+        }
+        var ret = orig.apply(this, arguments);
+        if (!isPc) return ret;
+        try {
+          var after = Number((V().pcskills || {})[skill]) || 0;
+          var delta = after - before;
+          if (delta > 0) {
+            var lv = nourishLevel('Studying');
+            if (lv === 1 || lv === 2) {
+              studyArousalForSkill(skill);
+            } else if (lv >= 3 && !this.__cccSkillDouble) {
+              this.__cccSkillDouble = true;
+              try { orig.call(this, skill, level_check, multiplier, delta); }
+              finally { this.__cccSkillDouble = false; }
+            }
+          }
+        } catch (e) { }
+        return ret;
+      };
+      P.prototype.__cccSkillPatched = true;
+    } catch (e) { console.error('[CCC] installSkillPatch', e); }
+  }
+
 //__U524 installActPatch__
   function installActPatch() {
     try {
@@ -12099,14 +12369,28 @@
         try {
           var actor = this;
           var enc = V().encounter;
-          if (!enc || !target || !target.is_pc || actor.is_pc) return ret;
+          if (!enc || !target) return ret;
+          var act = setup.sexacts && setup.sexacts[actname];
+          /* 你用某个部位对别人做行动：触发该部位的 4/5 级临时效果。 */
+          if (actor.is_pc && !target.is_pc && act) {
+            nourishDancingArousal(target);
+            var pcParts = act['subject parts'] || [];
+            pcParts.forEach(function (part) {
+              var sk = SHOT_PART_SKILL[part];
+              if (sk) applyPartBuff(sk, 'act', enc, target);
+            });
+            return ret;
+          }
+          if (!target.is_pc || actor.is_pc) return ret;
+          nourishCharismaArousal(actor);
           var name = actor.person || actor.name || '';
           var profile = name ? npcProfile(name) : null;
           if (!profile) return ret;
-          var act = setup.sexacts && setup.sexacts[actname];
+          var scale = 1;
           if (act) {
             var sp = act['subject parts'] || [];
             var op = act['object parts'] || [];
+            scale = painScaleForParts(sp.concat(op));
             if (sp.indexOf('penis') >= 0 && (op.indexOf('vagina') >= 0 || op.indexOf('anus') >= 0)) {
               triggerBodyTagPhase(profile, 'insert', enc);
               fireLoadout('insert');
@@ -12114,7 +12398,10 @@
           }
           var afterPain = 0;
           try { afterPain = Number(setup.Needs.get_need('Pain')) || 0; } catch (e) { }
-          if (afterPain > beforePain) triggerBodyTagPhase(profile, 'pain', enc);
+          if (afterPain > beforePain) {
+            if (scale < 1) subNeed(NEED.pain, (afterPain - beforePain) * (1 - scale));
+            triggerBodyTagPhase(profile, 'pain', enc);
+          }
         } catch (e) { console.error('[CCC] do_act tag', e); }
         return ret;
       };
@@ -12156,6 +12443,9 @@
 
     installEncounterPatch();
     installActPatch();
+    installNeedPatch();
+    installHomeworkPatch();
+    installSkillPatch();
 
     var origSleep = setup.Needs.sleep;
     setup.Needs.sleep = function (minutes, sleeprate, advancetime) {
@@ -13077,13 +13367,24 @@
     nourishBagSlotsOf: nourishBagSlotsOf,
     nourishBagTotal: nourishBagTotal,
     nourishCost: nourishCost,
+    nourishCookingTimeMul: nourishCookingTimeMul,
+    nourishDancingArousal: nourishDancingArousal,
+    nourishCharismaArousal: nourishCharismaArousal,
     nourishDreamMinutes: nourishDreamMinutes,
     nourishLevel: nourishLevel,
     nourishNpcShotMul: nourishNpcShotMul,
+    nourishPartDurationMul: nourishPartDurationMul,
+    nourishPillBonus: nourishPillBonus,
+    nourishWillpowerPainScale: nourishWillpowerPainScale,
+    studyArousalForSkill: studyArousalForSkill,
+    noteHomeworkDone: noteHomeworkDone,
+    alchemyHours: alchemyHours,
     nourishOvaryCrit: nourishOvaryCrit,
     nourishOvaryRateBonus: nourishOvaryRateBonus,
     nourishOverflowRate: nourishOverflowRate,
     nourishPart: nourishPart,
+    painScale: painScaleForParts,
+    applyPartBuff: applyPartBuff,
     nourishPcPart: nourishPcPart,
     nourishShotBonus: nourishShotBonus,
     nourishShotPart: nourishShotPart,
@@ -13280,8 +13581,8 @@
     wipeCauldronContents: wipeCauldronContents,
     wombToCauldron: wombToCauldron
   };
-  S.succ.version = '0.86.2';
-  S.version = '0.86.2';
+  S.succ.version = '0.87.0';
+  S.version = '0.87.0';
   S.succ.loaded = true;
   S.loaded.succ = true;
   core.mount('succ');

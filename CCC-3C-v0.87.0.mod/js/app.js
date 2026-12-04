@@ -6404,7 +6404,22 @@
 
 //__U123 postClueOf__
   function postClueOf(p) {
-    if (!p || !p.clueId) return null;
+    if (!p) return null;
+    if (p.pcClue) return p.pcClue;
+    if (p.targetPc) {
+      /* 旧存档的 PC_SEEK 帖没有 pcClue：按已记录的目击补一条，供通用评论取变量。 */
+      p.pcClue = {
+        id: 'pcclue' + (p.id || ''),
+        npcId: 'PC',
+        label: p.targetTag || '',
+        tags: p.targetTag || '',
+        place: p.seenPlace || '',
+        date: p.seenAt != null ? hourBucketOf(Number(p.seenAt)) : '',
+        status: 'searching'
+      };
+      return p.pcClue;
+    }
+    if (!p.clueId) return null;
     var list = (ensureState().find.clues || []).filter(function (c) { return c.id === p.clueId; });
     return list[0] || null;
   }
@@ -6557,8 +6572,6 @@
 //__U128 addAutoPostComment__
   function addAutoPostComment(s, p) {
     if (!p || !Array.isArray(p.comments) || p.comments.length >= POST_COMMENT_MAX) return false;
-    /* PC 专属寻人帖只配中性围观，不走通用评论表（避免出现“他{time}在{place}”这种对不上的话）。 */
-    if (p.targetPc) return addPcSeekComment(s, p);
     /* NPC 求屌 / 求逼，以及用了模板的主角求屌：按 wantTags 随机补一条正/反评论。 */
     if ((p.type === '求屌' || p.type === '求逼') &&
       (p.npc || (p.wantTags && p.wantTags.length))) return addAskComment(s, p);
@@ -7021,13 +7034,6 @@
     }
   };
 
-  var PC_SEEK_COMMENTS = [
-    '这描述怎么有点眼熟。',
-    '楼主别光说不练，说清楚点。',
-    '我也在那附近待过，没印象。',
-    '找人就找人，别写成小作文。'
-  ];
-
   function hourBucketOf(h) {
     var hour = ((Number(h) || 0) % 24 + 24) % 24;
     if (hour < 6) return '凌晨';
@@ -7114,9 +7120,10 @@
         if (!bro) return;
         var hit = traits.filter(function (k) { return (bro.likes || []).indexOf(k) >= 0; });
         if (!hit.length) return;
+        var dislike = traits.filter(function (k) { return (bro.dislikes || []).indexOf(k) >= 0; });
         var rec = list.filter(function (x) { return x.npc === name && x.place === place; })[0];
-        if (rec) { rec.at = now; rec.nude = outfit.nude; rec.text = outfit.text; rec.tag = hit[0]; return; }
-        list.push({ npc: name, place: place, at: now, nude: outfit.nude, text: outfit.text, tag: hit[0], used: false });
+        if (rec) { rec.at = now; rec.nude = outfit.nude; rec.text = outfit.text; rec.tag = hit[0]; rec.dislikes = dislike; return; }
+        list.push({ npc: name, place: place, at: now, nude: outfit.nude, text: outfit.text, tag: hit[0], dislikes: dislike, used: false });
       });
       if (list.length > PC_SEEK_MAX) list = list.slice(-PC_SEEK_MAX);
       s.pcSeen = list;
@@ -7129,27 +7136,6 @@
     });
   }
 
-  function pcSeekCommentItems() {
-    var pool = PC_SEEK_COMMENTS.slice();
-    var n = 1 + Math.floor(Math.random() * 3);
-    var out = [];
-    for (var i = 0; i < n && pool.length; i++) {
-      var text = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-      out.push({ delay: 4 + Math.random() * 66, c: { who: '路人', anonymous: true, text: text } });
-    }
-    return out;
-  }
-
-  function addPcSeekComment(s, p) {
-    if (!p || !Array.isArray(p.comments) || p.comments.length >= POST_COMMENT_MAX) return false;
-    if (!PC_SEEK_COMMENTS.length) return false;
-    p.comments.push({
-      who: '路人', anonymous: true, at: gameHours(),
-      text: PC_SEEK_COMMENTS[Math.floor(Math.random() * PC_SEEK_COMMENTS.length)]
-    });
-    return true;
-  }
-
   /* opts.force 只跳过随机概率，不跳过冷却（测试 / 调试用）。 */
   function maybeSpawnPcSeek(s, opts) {
     opts = opts || {};
@@ -7160,9 +7146,6 @@
         return x && !x.used && now - (Number(x.at) || 0) < PC_SEEK_TTL_H;
       });
       if (!cand.length) return null;
-      /* force 只跳过概率，冷却仍然生效 */
-      if (!opts.force && Math.random() > PC_SEEK_CHANCE) return null;
-      if (s.find.lastPcSeek != null && now - s.find.lastPcSeek < PC_SEEK_GAP_H) return null;
       var log = s.pcSeekLog || (s.pcSeekLog = {});
       cand = cand.filter(function (x) {
         return log[x.npc] == null || now - log[x.npc] >= PC_SEEK_SAME_AUTHOR_H;
@@ -7175,22 +7158,64 @@
       var set = rec.nude ? PC_SEEK_TEMPLATES.nude : PC_SEEK_TEMPLATES.clothed;
       var tpl = set[persona] || set['闷骚'];
       if (!tpl) return null;
+
+      var posts = Array.isArray(s.find.posts) ? s.find.posts : [];
+      var active = posts.filter(function (p) { return p && p.targetPc && !p.solved; });
+      var same = active.filter(function (p) { return p.author === rec.npc; })[0];
+      if (same) {
+        /* 同一个 NPC 已经有一条找 PC 的帖子：更新目击，并补一条通用评论。 */
+        same.seenPlace = rec.place;
+        same.seenAt = rec.at;
+        same.seenNude = !!rec.nude;
+        same.seenClothes = rec.text || '';
+        if (same.pcClue) {
+          same.pcClue.place = rec.place;
+          same.pcClue.date = hourBucketOf(rec.at);
+          same.pcClue.label = turnonLabel(rec.tag || '');
+          same.pcClue.tags = turnonLabel(rec.tag || '');
+        }
+        try { addMissComment(s, same); } catch (e) { }
+        rec.used = true;
+        return same;
+      }
+      if (active.length) return null;
+
+      /* force 只跳过概率，冷却仍然生效；命中 dislike 时再降一半概率。 */
+      var chance = PC_SEEK_CHANCE;
+      if (Array.isArray(rec.dislikes) && rec.dislikes.length) chance *= 0.5;
+      if (!opts.force && Math.random() > chance) return null;
+      if (s.find.lastPcSeek != null && now - s.find.lastPcSeek < PC_SEEK_GAP_H) return null;
+
+      var pid = 'npc' + (++s.find.npcSeq);
+      var pcClue = {
+        id: 'pcclue' + pid,
+        npcId: 'PC',
+        label: turnonLabel(rec.tag || ''),
+        tags: turnonLabel(rec.tag || ''),
+        place: rec.place,
+        date: hourBucketOf(rec.at),
+        status: 'searching'
+      };
       var vars = { place: rec.place, time: hourBucketOf(rec.at), clothes: rec.text || '那身衣服' };
       var post = {
-        id: 'npc' + (++s.find.npcSeq), type: '寻人',
+        id: pid, type: '寻人',
         author: rec.npc, authorGender: 'male', targetGender: 'female',
         anonymous: Math.random() < 0.35, persona: persona,
         npc: true, player: false, nextCommentAt: null,
         createdDay: Number(V().gameday) || 0, createdAt: now,
         title: pcSeekFill(tpl.title, vars), body: pcSeekFill(tpl.body, vars),
-        targetPc: true, targetTag: turnonLabel(rec.tag || ''), focusTag: rec.tag || '',
+        targetPc: true, targetName: 'PC', targetTag: turnonLabel(rec.tag || ''), focusTag: rec.tag || '',
+        pcClue: pcClue,
         seenPlace: rec.place, seenAt: rec.at, seenNude: !!rec.nude, seenClothes: rec.text || '',
         comments: []
       };
+      var items = [];
+      try { items = buildMissItems(s, pcClue, 'female') || []; } catch (e) { items = []; }
+      items = items.filter(function (it) { return it && it.c && it.c.who !== rec.npc; });
       rec.used = true;
       log[rec.npc] = now;
       s.find.lastPcSeek = now;
-      scheduleFindComments(post, pcSeekCommentItems());
+      scheduleFindComments(post, items);
       s.find.posts.unshift(post);
       postTrim(s);
       return post;
@@ -10313,7 +10338,6 @@
     PC_ASK_COPY: PC_ASK_COPY,
     ASK_COMMENT_COPY: ASK_COMMENT_COPY,
     ASK_ATTACH_EXTRA: ASK_ATTACH_EXTRA,
-    PC_SEEK_COMMENTS: PC_SEEK_COMMENTS,
     PC_SEEK_TEMPLATES: PC_SEEK_TEMPLATES,
     addAutoPostComment: addAutoPostComment,
     admirerRoster: admirerRoster,
@@ -10530,7 +10554,7 @@
     vanillaTurnoffs: vanillaTurnoffs,
     vanillaTurnons: vanillaTurnons
   };
-  S.app.version = '0.86.2';
+  S.app.version = '0.87.0';
   S.app.loaded = true;
   S.loaded.app = true;
   core.mount('app');
